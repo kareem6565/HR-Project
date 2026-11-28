@@ -7,6 +7,8 @@ from datetime import UTC, datetime, timedelta
 
 import jwt
 import pytest
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from starlette.testclient import TestClient
 
 from app.cli.bootstrap import bootstrap_admin
@@ -19,6 +21,7 @@ from app.core.security import (
     verify_password,
 )
 from app.main import create_app
+from app.models.audit_log import AuditLog
 from app.models.organization import Organization
 from app.models.user import User
 from app.services.user_service import UserService
@@ -274,6 +277,7 @@ def _hr_manager_assertion(
     role: str = "hr",
     secret: str | None = None,
     *,
+    name: str = "Hera HR User",
     assertion_id: str | None = None,
     issued_at: int | None = None,
     expires_at: int | None = None,
@@ -285,7 +289,7 @@ def _hr_manager_assertion(
             "iss": settings.hr_sso_issuer,
             "aud": "hera-recruitment",
             "sub": employee_code,
-            "name": "Hera HR User",
+            "name": name,
             "role": role,
             "iat": issued_at,
             "exp": issued_at + 45 if expires_at is None else expires_at,
@@ -429,6 +433,212 @@ def test_hr_sso_exchange_reports_invalid_organization_configuration(client, monk
 
     assert response.status_code == 503
     assert "organization id is invalid" in response.json()["detail"].lower()
+
+
+def _configure_hr_sso(monkeypatch, organization: Organization) -> None:
+    monkeypatch.setattr(settings, "hr_sso_shared_secret", "test-shared-hr-secret-key-with-32chars")
+    monkeypatch.setattr(settings, "hr_sso_organization_id", str(organization.id))
+
+
+def _make_sso_user(
+    db_session,
+    organization: Organization,
+    *,
+    email: str,
+    full_name: str,
+    code: str | None = None,
+    roles: list[str] | None = None,
+) -> User:
+    user = User(
+        organization_id=organization.id,
+        email=email,
+        hr_employee_code=code,
+        full_name=full_name,
+        password_hash=None,
+        role="recruiter",
+        roles=roles if roles is not None else ["recruiter"],
+        is_active=True,
+        status="active",
+        token_version=1,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+    return user
+
+
+def _sso_response(client, employee_code: str = "HR001", full_name: str = "New HR Name"):
+    return client.post(
+        "/api/v1/auth/sso/exchange",
+        json={
+            "assertion": _hr_manager_assertion(
+                employee_code=employee_code, role="hr", name=full_name
+            )
+        },
+    )
+
+
+def test_hr_sso_exchange_prefers_employee_code_over_shadow_email(
+    client, db_session, seeded_org, monkeypatch
+) -> None:
+    _configure_hr_sso(monkeypatch, seeded_org)
+    mapped = _make_sso_user(
+        db_session,
+        seeded_org,
+        email="hr001@corp.example",
+        full_name="Mapped HR",
+        code="HR001",
+    )
+    shadow = _make_sso_user(
+        db_session,
+        seeded_org,
+        email="hrm.hr001@sso.hera.local",
+        full_name="Shadow HR",
+    )
+
+    response = _sso_response(client)
+
+    assert response.status_code == 200
+    assert response.json()["user"]["id"] == str(mapped.id)
+    assert response.json()["user"]["full_name"] == "Mapped HR"
+    db_session.flush()
+    assert shadow.hr_employee_code is None
+    audit = db_session.scalar(select(AuditLog).where(AuditLog.action == "auth.sso_exchange"))
+    assert audit is not None
+    assert audit.event_metadata["mapping_type"] == "employee_code"
+
+
+def test_hr_sso_exchange_falls_back_to_shadow_email_and_binds_code(
+    client, db_session, seeded_org, monkeypatch
+) -> None:
+    _configure_hr_sso(monkeypatch, seeded_org)
+    user = _make_sso_user(
+        db_session,
+        seeded_org,
+        email="hrm.hr001@sso.hera.local",
+        full_name="Existing HR",
+        roles=["recruiter", "hr_operations"],
+    )
+
+    response = _sso_response(client, full_name="Ignored HR Name")
+
+    assert response.status_code == 200
+    assert response.json()["user"]["id"] == str(user.id)
+    db_session.flush()
+    assert user.hr_employee_code == "HR001"
+    assert user.full_name == "Existing HR"
+    assert user.roles == ["recruiter", "hr_operations"]
+    assert user.token_version == 1
+    audit = db_session.scalar(select(AuditLog).where(AuditLog.action == "auth.sso_exchange"))
+    assert audit is not None
+    assert audit.event_metadata["mapping_type"] == "shadow_email_code_bound"
+
+
+def test_hr_sso_exchange_only_fills_blank_full_name(
+    client, db_session, seeded_org, monkeypatch
+) -> None:
+    _configure_hr_sso(monkeypatch, seeded_org)
+    blank = _make_sso_user(db_session, seeded_org, email="hrm.hr001@sso.hera.local", full_name="")
+    named = _make_sso_user(
+        db_session, seeded_org, email="hrm.hr002@sso.hera.local", full_name="Existing HR"
+    )
+
+    first = _sso_response(client, "HR001", "Filled HR Name")
+    second = _sso_response(client, "HR002", "Replacement HR Name")
+
+    assert first.status_code == 200
+    assert second.status_code == 200
+    db_session.flush()
+    assert blank.full_name == "Filled HR Name"
+    assert named.full_name == "Existing HR"
+
+
+def test_hr_sso_exchange_never_overwrites_a_different_employee_code(
+    client, db_session, seeded_org, monkeypatch
+) -> None:
+    _configure_hr_sso(monkeypatch, seeded_org)
+    user = _make_sso_user(
+        db_session,
+        seeded_org,
+        email="hrm.hr001@sso.hera.local",
+        full_name="Existing HR",
+        code="ADM001",
+        roles=["recruiter", "hr_operations"],
+    )
+
+    response = _sso_response(client)
+
+    assert response.status_code == 200
+    assert response.json()["user"]["id"] == str(user.id)
+    db_session.flush()
+    assert user.hr_employee_code == "ADM001"
+    audit = db_session.scalar(select(AuditLog).where(AuditLog.action == "auth.sso_exchange"))
+    assert audit is not None
+    assert audit.event_metadata["mapping_type"] == "shadow_email_code_conflict"
+
+
+def test_hr_sso_exchange_normalizes_lowercase_employee_code(
+    client, db_session, seeded_org, monkeypatch
+) -> None:
+    _configure_hr_sso(monkeypatch, seeded_org)
+
+    response = _sso_response(client, "hr001")
+
+    assert response.status_code == 200
+    db_session.flush()
+    user = db_session.scalar(
+        select(User).where(
+            User.organization_id == seeded_org.id,
+            User.hr_employee_code == "HR001",
+        )
+    )
+    assert user is not None
+    assert user.email == "hrm.hr001@sso.hera.local"
+    audit = db_session.scalar(select(AuditLog).where(AuditLog.action == "auth.sso_exchange"))
+    assert audit is not None
+    assert audit.event_metadata["hr_employee_code"] == "HR001"
+
+
+def test_hr_sso_exchange_writes_minimal_audit_event(
+    client, db_session, seeded_org, monkeypatch
+) -> None:
+    _configure_hr_sso(monkeypatch, seeded_org)
+
+    response = _sso_response(client)
+
+    assert response.status_code == 200
+    db_session.flush()
+    user_id = uuid.UUID(response.json()["user"]["id"])
+    logs = list(db_session.scalars(select(AuditLog).where(AuditLog.action == "auth.sso_exchange")))
+    assert len(logs) == 1
+    log = logs[0]
+    assert log.organization_id == seeded_org.id
+    assert log.actor_user_id == user_id
+    assert log.entity_id == user_id
+    assert log.entity_type == "user"
+    assert log.event_metadata == {
+        "mapping_type": "created_shadow",
+        "created_user": True,
+        "hr_employee_code": "HR001",
+    }
+    assert "email" not in log.event_metadata
+
+
+def test_users_hr_employee_code_check_rejects_lowercase(db_session, seeded_org) -> None:
+    db_session.add(
+        User(
+            organization_id=seeded_org.id,
+            email="lowercase-code@heratest.com",
+            hr_employee_code="hr001",
+            full_name="Lowercase Code",
+            role="recruiter",
+            roles=["recruiter"],
+        )
+    )
+
+    with pytest.raises(IntegrityError):
+        db_session.commit()
+    db_session.rollback()
 
 
 # ==============================================================================

@@ -227,7 +227,7 @@ class Settings(BaseSettings):
         default="", validation_alias="GOOGLE_OAUTH_POST_LOGIN_REDIRECT_URI"
     )
     frontend_base_url: str = Field(
-        default="http://localhost:8080", validation_alias="FRONTEND_BASE_URL"
+        default="http://localhost:8081", validation_alias="FRONTEND_BASE_URL"
     )
     google_calendar_mode: str = Field(default="hera", validation_alias="GOOGLE_CALENDAR_MODE")
     google_calendar_id: str = Field(default="primary", validation_alias="GOOGLE_CALENDAR_ID")

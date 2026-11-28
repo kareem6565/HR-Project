@@ -34,8 +34,19 @@ class User(Base):
     __table_args__ = (
         CheckConstraint("status IN ('active', 'inactive')", name="ck_users_status"),
         CheckConstraint("role IN ('admin', 'recruiter')", name="ck_users_role"),
+        CheckConstraint(
+            "hr_employee_code IS NULL OR hr_employee_code = upper(hr_employee_code)",
+            name="ck_users_hr_employee_code_upper",
+        ),
         UniqueConstraint("organization_id", "email", name="uq_users_organization_id_email"),
         Index("ix_users_organization_id", "organization_id"),
+        Index(
+            "ix_users_org_hr_employee_code",
+            "organization_id",
+            "hr_employee_code",
+            unique=True,
+            postgresql_where=text("hr_employee_code IS NOT NULL"),
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -43,6 +54,7 @@ class User(Base):
         UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="RESTRICT"), nullable=False
     )
     email: Mapped[str] = mapped_column(String(255), nullable=False)
+    hr_employee_code: Mapped[str | None] = mapped_column(String(64), nullable=True, default=None)
     full_name: Mapped[str] = mapped_column(String(255), nullable=False)
     password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True, default=None)
     role: Mapped[str] = mapped_column(

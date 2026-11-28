@@ -9277,7 +9277,8 @@ html[dir="rtl"] .main { margin-left: 0; margin-right: 240px; width: calc(100% - 
 .application-review-page .review-workspace-top .back:hover { border-color: var(--hera-teal); color: var(--hera-teal); }
 .application-review-page .review-workspace-top > a { border-radius: 10px; text-decoration: none; }
 .application-review-overview {
-  top: 8px; padding: 16px; border-color: var(--color-border); background: var(--color-surface);
+  position: static; z-index: auto; top: auto;
+  padding: 16px; border-color: var(--color-border); background: var(--color-surface);
   box-shadow: 0 10px 26px rgba(8, 42, 36, .075);
 }
 .application-review-overview .review-workspace-heading { align-items: center; margin-bottom: 13px; padding-bottom: 13px; border-color: var(--color-border); }
