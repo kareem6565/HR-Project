@@ -275,12 +275,13 @@ def test_interviewer_publishes_availability(db_session: Session) -> None:
     """Stage H: Interviewer publishes genuine availability windows."""
     org, _recruiter, interviewer, _job, _candidate, _application = seed_test_pipeline(db_session)
     workflow = SchedulingWorkflowService()
+    scheduled_date = date.today() + timedelta(days=2)
 
     avail = workflow.publish_availability(
         db_session,
         organization_id=org.id,
         interviewer_user_id=interviewer.id,
-        scheduled_date=date(2026, 11, 25),
+        scheduled_date=scheduled_date,
         start_time="09:00",
         end_time="12:00",
         duration_minutes=60,
@@ -295,7 +296,7 @@ def test_interviewer_publishes_availability(db_session: Session) -> None:
     avail_list = workflow.list_availability(
         db_session,
         organization_id=org.id,
-        scheduled_date=date(2026, 11, 25),
+        scheduled_date=scheduled_date,
     )
     assert len(avail_list) == 1
     assert avail_list[0].id == avail.id
@@ -445,13 +446,15 @@ def test_candidate_books_available_slot_and_prevents_double_booking(
     """Stage H: Candidate selects an open slot, books it, and prevents contention/double booking."""
     org, recruiter, interviewer, job, candidate, application = seed_test_pipeline(db_session)
     workflow = SchedulingWorkflowService()
+    scheduled_date = date.today() + timedelta(days=2)
+    month = scheduled_date.replace(day=1)
 
     # 1. Publish interviewer availability (9:00 - 11:00 = two 60-min slots: 09:00 and 10:00)
     workflow.publish_availability(
         db_session,
         organization_id=org.id,
         interviewer_user_id=interviewer.id,
-        scheduled_date=date(2026, 11, 28),
+        scheduled_date=scheduled_date,
         start_time="09:00",
         end_time="11:00",
         duration_minutes=60,
@@ -480,7 +483,7 @@ def test_candidate_books_available_slot_and_prevents_double_booking(
     open_slots = workflow.list_available_slots_for_invitation(
         db_session,
         token=issue.token,
-        month=date(2026, 11, 1),
+        month=month,
     )
     assert len(open_slots) == 2
     assert open_slots[0]["start_time"] == "09:00"
@@ -513,7 +516,7 @@ def test_candidate_books_available_slot_and_prevents_double_booking(
     remaining_slots = workflow.list_available_slots_for_invitation(
         db_session,
         token=issue.token,
-        month=date(2026, 11, 1),
+        month=month,
     )
     assert len(remaining_slots) == 2
     assert {slot["start_time"] for slot in remaining_slots} == {"09:00", "10:00"}
