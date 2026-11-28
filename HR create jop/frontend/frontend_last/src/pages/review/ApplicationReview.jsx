@@ -535,7 +535,7 @@ export default function ApplicationReview() {
       </div>
       </div>
 
-      {currentDecision === HRDecisionValue.ADVANCE && (
+      {(currentDecision === HRDecisionValue.ADVANCE || application.status === "advanced") && (
         <section className="panel interview-invite-panel" aria-labelledby="interview-invite-title">
           <div>
             <p className="eyebrow">CANDIDATE SELF-SCHEDULING</p>

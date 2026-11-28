@@ -173,7 +173,7 @@ describe("ApplicationReview pipeline decision", () => {
     expect(recordDecision).not.toHaveBeenCalled();
   });
 
-  it("offers a one-use candidate scheduling link only after an Advance decision", async () => {
+  it("offers a one-use candidate scheduling link after an Advance decision", async () => {
     const user = userEvent.setup();
     getReviewWorkspace.mockResolvedValueOnce({ ...workspace, poolRow: { group: "A", decision: "advance" } });
     renderPage();
@@ -187,6 +187,25 @@ describe("ApplicationReview pipeline decision", () => {
     expect(createCandidateInterviewInvitation).toHaveBeenCalledWith("app-1");
     expect(screen.getByText(/invalidates the previous unused link/i)).toBeInTheDocument();
     expect(screen.getAllByText(/Console Provider does not send real email/i).length).toBeGreaterThan(0);
+  });
+
+  it("offers the scheduling link for an advanced application even when poolRow is missing", async () => {
+    const user = userEvent.setup();
+    getReviewWorkspace.mockResolvedValueOnce({
+      ...workspace,
+      application: { ...workspace.application, status: "advanced" },
+      poolRow: undefined,
+    });
+    renderPage();
+
+    await screen.findByRole("heading", { name: "Ada Lovelace" });
+    await user.click(screen.getByRole("button", { name: "Create scheduling link" }));
+
+    expect(await screen.findByLabelText("Share this link with the candidate")).toHaveValue(
+      `${window.location.origin}/interview/schedule#opaque-test-token`
+    );
+    expect(createCandidateInterviewInvitation).toHaveBeenCalledWith("app-1");
+    expect(screen.getByRole("button", { name: "Copy link" })).toBeInTheDocument();
   });
 
   it("restores the existing unused invitation after review navigation", async () => {

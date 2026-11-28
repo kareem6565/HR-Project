@@ -21,6 +21,7 @@ from app.core.database import get_db
 from app.core.security import create_access_token, verify_password
 from app.models.organization import Organization
 from app.models.user import User
+from app.services.audit_service import AuditService
 from app.services.hr_sso_assertion_service import consume_assertion
 
 router = APIRouter()
@@ -120,43 +121,80 @@ def exchange_hr_assertion(
             detail="The configured HERA organization is not active.",
         )
 
-    # The verified HR session maps to a single shadow identity with grants in
-    # both workspaces. The HR Manager database (PostgreSQL `hr_ops` schema) stays
-    # authoritative for HR Operations access.
+    # Prefer the explicit, verified employee code. The legacy shadow identity
+    # remains a fallback for users provisioned before the code mapping existed.
+    # The HR Manager database (PostgreSQL `hr_ops` schema) stays authoritative
+    # for HR Operations access.
+    normalized_code = employee_code.upper()
     email = f"hrm.{employee_code.lower()}@sso.hera.local"
     assigned_roles = ["recruiter", "hr_operations"]
     user = db.scalar(
         select(User).where(
             User.organization_id == organization_id,
-            func.lower(User.email) == email,
+            User.hr_employee_code == normalized_code,
         )
     )
+    created_user = False
+    mapping_type = "employee_code"
     if user is None:
-        user = User(
-            organization_id=organization_id,
-            email=email,
-            full_name=full_name.strip()[:255],
-            password_hash=None,
-            role="recruiter",
-            roles=assigned_roles,
-            is_active=True,
-            status="active",
-            token_version=1,
+        user = db.scalar(
+            select(User).where(
+                User.organization_id == organization_id,
+                func.lower(User.email) == email,
+            )
         )
-        db.add(user)
-        db.flush()
-    elif not user.is_active or user.status != "active" or user.role not in {"admin", "recruiter"}:
+        if user is None:
+            user = User(
+                organization_id=organization_id,
+                email=email,
+                hr_employee_code=normalized_code,
+                full_name=full_name.strip()[:255],
+                password_hash=None,
+                role="recruiter",
+                roles=assigned_roles,
+                is_active=True,
+                status="active",
+                token_version=1,
+            )
+            db.add(user)
+            db.flush()
+            created_user = True
+            mapping_type = "created_shadow"
+        elif user.hr_employee_code is None:
+            user.hr_employee_code = normalized_code
+            mapping_type = "shadow_email_code_bound"
+        elif user.hr_employee_code != normalized_code:
+            mapping_type = "shadow_email_code_conflict"
+        else:
+            mapping_type = "shadow_email"
+    if not user.is_active or user.status != "active" or user.role not in {"admin", "recruiter"}:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="This HR account is not active for recruitment access.",
         )
-    else:
-        user.full_name = full_name.strip()[:255]
+    elif not created_user:
+        if not (user.full_name or "").strip():
+            user.full_name = full_name.strip()[:255]
         current_roles = user.effective_roles
         updated_roles = list(dict.fromkeys([*current_roles, *assigned_roles]))
         if updated_roles != current_roles:
             user.roles = updated_roles
             user.token_version += 1
+
+    AuditService().log_event(
+        db,
+        action="auth.sso_exchange",
+        entity_type="user",
+        organization_id=organization_id,
+        actor_user_id=user.id,
+        entity_id=user.id,
+        metadata={
+            "mapping_type": mapping_type,
+            "created_user": created_user,
+            "hr_employee_code": normalized_code,
+        },
+        flush=False,
+    )
 
     token = create_access_token(
         user_id=user.id,

@@ -33,7 +33,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-hr_ai_assistant}:${POSTGRES_PASSWORD:-hr_ai_assistant}@postgres:5432/${POSTGRES_DB:-hr_ai_assistant}
       AI_PROVIDER: ${AI_PROVIDER:-openrouter}
-      FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://localhost:8080}
+      FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://localhost:8081}
       OLLAMA_API_KEY: ${OLLAMA_API_KEY:-}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-https://ollama.com/v1}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma4:31b}
@@ -70,7 +70,7 @@ services:
         VITE_API_BASE_URL: /api/v1
     container_name: hr_ai_assistant_frontend
     ports:
-      - "${FRONTEND_PORT:-8080}:80"
+      - "${FRONTEND_PORT:-8081}:80"
     depends_on:
       backend:
         condition: service_healthy
