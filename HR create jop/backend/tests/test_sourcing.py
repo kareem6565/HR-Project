@@ -261,3 +261,55 @@ def test_enrich_merges_profile_details_and_email(db_session, monkeypatch):
 def test_enrich_returns_false_without_profile_url(db_session):
     candidate = SourcingCandidate(search_id=None, status="suggested")
     assert asyncio.run(ApifySourcingProvider().enrich(candidate)) is False
+
+
+class _JobStub:
+    """Minimal stand-in for the fields _job_search_query reads."""
+
+    def __init__(self, title, required_skills=None):
+        self.title = title
+        self.required_skills = required_skills
+
+
+def test_job_search_query_uses_title_and_skills_not_description():
+    from app.api.v1.routes.sourcing import _job_search_query
+
+    job = _JobStub(
+        "Junior HR Specialist",
+        required_skills=["recruitment", "interviewing", "onboarding"],
+    )
+    query = _job_search_query(job)
+
+    assert query == "Junior HR Specialist recruitment interviewing onboarding"
+
+
+def test_job_search_query_falls_back_to_title_only():
+    from app.api.v1.routes.sourcing import _job_search_query
+
+    assert _job_search_query(_JobStub("Junior HR Specialist")) == "Junior HR Specialist"
+    assert _job_search_query(_JobStub("Junior HR Specialist", required_skills=[])) == (
+        "Junior HR Specialist"
+    )
+
+
+def test_job_search_query_limits_skills_and_length():
+    from app.api.v1.routes.sourcing import _JOB_QUERY_SKILL_LIMIT, _job_search_query
+
+    skills = [f"skill-{index}" for index in range(20)]
+    query = _job_search_query(_JobStub("Data Engineer", required_skills=skills))
+
+    assert "skill-4" in query
+    assert "skill-5" not in query
+    assert query.count("skill-") == _JOB_QUERY_SKILL_LIMIT
+
+    long_query = _job_search_query(
+        _JobStub("T" * 200, required_skills=["extra skills beyond the cap"])
+    )
+    assert len(long_query) <= 200
+
+
+def test_job_search_query_skips_blank_skills():
+    from app.api.v1.routes.sourcing import _job_search_query
+
+    query = _job_search_query(_JobStub("Recruiter", required_skills=["  ", "sourcing"]))
+    assert query == "Recruiter sourcing"
