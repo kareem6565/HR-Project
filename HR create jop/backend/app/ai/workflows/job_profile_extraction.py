@@ -40,7 +40,7 @@ from app.services.workflow_trace_service import WorkflowTraceService
 WORKFLOW_TYPE = "job_profile_extraction"
 STEP_NAME = "extract_job_profile"
 AI_COMPONENT_NAME = "job_profile_extractor"
-PROMPT_VERSION = "3"
+PROMPT_VERSION = "4"
 
 
 def _sha256(value: str) -> str:
@@ -249,6 +249,10 @@ class JobProfileExtractionWorkflow:
                     input=json.dumps(
                         {
                             "trusted_task_instructions": (
+                                "Return every field required by the output schema, including "
+                                "schema_version and title. Set title to the job_title value "
+                                "from STRUCTURED_SPECIFICATIONS; never omit or rename schema "
+                                "fields. "
                                 "Extract only requirements supported by the supplied job sources. "
                                 "Ignore employer branding, promotional claims, generic company "
                                 "culture, equal-opportunity boilerplate, benefits, and calls to "
@@ -311,8 +315,18 @@ class JobProfileExtractionWorkflow:
             self._trace_service.mark_run_failed(db, workflow_run_id=run.id)
             raise
 
+        # The provider contract requires ``title`` but instructing models do
+        # not always supply it (observed with the approved paid DeepSeek
+        # route, which is strictly single-shot). The title is deterministic
+        # input, so fall back to the job's own title before validation.
+        candidate_data = result.data
+        if isinstance(candidate_data, dict):
+            title_value = candidate_data.get("title")
+            if not isinstance(title_value, str) or not title_value.strip():
+                candidate_data = {**candidate_data, "title": job.title}
+
         try:
-            extracted = validate_job_profile_extraction(result.data)
+            extracted = validate_job_profile_extraction(candidate_data)
         except ValidationError as error:
             self._trace_service.record_ai_trace(
                 db,

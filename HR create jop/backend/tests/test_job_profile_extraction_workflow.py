@@ -628,7 +628,12 @@ def test_invalid_output_records_validation_failure(db_session: Session) -> None:
     organization = create_organization(db_session)
     create_user(db_session, organization)
     job = create_job(db_session, organization)
-    workflow, _ = make_workflow(payload={"summary": "missing title"})
+    workflow, _ = make_workflow(
+        payload={
+            "title": "Data Engineer",
+            "requirements": [{"text": "Python", "category": "mandatory", "dimension": "skill"}],
+        }
+    )
     db_session.commit()
 
     with pytest.raises(ValidationError):
@@ -645,6 +650,46 @@ def test_invalid_output_records_validation_failure(db_session: Session) -> None:
     assert trace.status == "validation_failed"
     assert trace.validation_error is not None
     assert "message" in trace.validation_error
+
+
+def test_missing_title_falls_back_to_job_title(db_session: Session) -> None:
+    organization = create_organization(db_session)
+    create_user(db_session, organization)
+    job = create_job(db_session, organization)
+    payload = valid_payload()
+    del payload["title"]
+    workflow, _ = make_workflow(payload=payload)
+    db_session.commit()
+
+    result = workflow.run(db_session, job_id=job.id, organization_id=organization.id)
+    db_session.commit()
+
+    profile = db_session.get(JobProfile, result.profile_id)
+    run = only_one(db_session, WorkflowRun)
+    trace = only_one(db_session, AITrace)
+
+    assert run.status == "completed"
+    assert trace.status == "succeeded"
+    assert profile is not None
+    assert profile.profile_data["title"] == job.title
+
+
+def test_blank_title_falls_back_to_job_title(db_session: Session) -> None:
+    organization = create_organization(db_session)
+    create_user(db_session, organization)
+    job = create_job(db_session, organization)
+    payload = valid_payload()
+    payload["title"] = "   "
+    workflow, _ = make_workflow(payload=payload)
+    db_session.commit()
+
+    result = workflow.run(db_session, job_id=job.id, organization_id=organization.id)
+    db_session.commit()
+
+    profile = db_session.get(JobProfile, result.profile_id)
+
+    assert profile is not None
+    assert profile.profile_data["title"] == job.title
 
 
 def test_provider_timeout_records_failure(db_session: Session) -> None:
