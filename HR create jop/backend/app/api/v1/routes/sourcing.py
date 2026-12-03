@@ -27,6 +27,24 @@ from app.services.sourcing_service import (
 
 router = APIRouter()
 
+_JOB_QUERY_SKILL_LIMIT = 5
+_JOB_QUERY_MAX_LENGTH = 200
+
+
+def _job_search_query(job: Job) -> str:
+    """Build a short keyword query from the job's structured fields.
+
+    The sourcing actor expects short search keywords; sending the full job
+    description (previously up to 2000 characters) makes LinkedIn return no
+    matches. Use the job title plus the first few required skills instead.
+    """
+    parts = [job.title.strip()]
+    for skill in (job.required_skills or [])[:_JOB_QUERY_SKILL_LIMIT]:
+        skill_text = str(skill).strip()
+        if skill_text:
+            parts.append(skill_text)
+    return " ".join(parts)[:_JOB_QUERY_MAX_LENGTH].strip()
+
 
 def _sourcing_ready() -> bool:
     return bool(
@@ -58,8 +76,7 @@ async def start_sourcing_search(
         if job is None:
             raise HTTPException(status_code=404, detail="Job was not found.")
         if not query_text:
-            fallback = job.description_text or job.raw_description or ""
-            query_text = f"{job.title} {fallback}".strip()[:2000]
+            query_text = _job_search_query(job)
 
     active_count = db.scalar(
         select(func.count(SourcingSearch.id)).where(
