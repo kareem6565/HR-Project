@@ -3,7 +3,6 @@ import { BriefcaseBusiness, LogOut, Menu, Moon, Sun, X } from "lucide-react";
 import useAuth from "../../hooks/useAuth";
 import { useTheme } from "../../context/ThemeContext";
 import { BRAND } from "../../config/brand";
-import { HR_MANAGER_LOGOUT_URL } from "../../config/hrManager";
 import { getTitleForPath } from "../../config/routes";
 
 export default function Navbar({ pathname, isNavigationOpen = false, onMenuToggle }) {
@@ -12,7 +11,7 @@ export default function Navbar({ pathname, isNavigationOpen = false, onMenuToggl
 
   const matchedTitle = getTitleForPath(pathname);
   const handleLogout = () =>
-    logout(() => window.location.replace(HR_MANAGER_LOGOUT_URL));
+    logout(() => window.location.replace("/login"));
 
   return (
     <header className="topbar">

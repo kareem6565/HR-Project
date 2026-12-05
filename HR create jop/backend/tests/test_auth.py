@@ -182,13 +182,17 @@ def local_login_enabled(monkeypatch) -> None:
     monkeypatch.setattr(settings, "allow_local_login", True)
 
 
-def test_login_is_disabled_by_default(client) -> None:
+def test_login_is_enabled_by_default() -> None:
+    assert settings.allow_local_login is True
+
+
+def test_login_can_be_disabled_with_the_flag(client, monkeypatch) -> None:
+    monkeypatch.setattr(settings, "allow_local_login", False)
     resp = client.post(
         "/api/v1/auth/login",
         json={"email": "recruiter@heratest.com", "password": "ValidRecruiterPassword123!"},
     )
     assert resp.status_code == 403
-    assert "HR Manager" in resp.json()["detail"]
     assert "access_token" not in resp.json()
 
 
@@ -955,3 +959,78 @@ def test_bootstrap_admin_promotes_existing_user_with_reset_flag(
     assert promoted.id == seeded_recruiter.id
     assert promoted.role == "admin"
     assert verify_password("NewAdminPassword123!", promoted.password_hash) is True
+
+
+def test_wrong_password_returns_clear_401(client, seeded_recruiter, local_login_enabled) -> None:
+    resp = client.post(
+        "/api/v1/auth/login",
+        json={"email": "recruiter@heratest.com", "password": "wrong-password"},
+    )
+    assert resp.status_code == 401
+    assert resp.json()["detail"] == "Invalid email or password."
+    assert "access_token" not in resp.json()
+
+
+def test_lockout_after_configured_attempts(
+    client, db_session, seeded_recruiter, local_login_enabled, monkeypatch
+) -> None:
+    monkeypatch.setattr(settings, "login_max_attempts", 3)
+    bad = {"email": "recruiter@heratest.com", "password": "wrong-password"}
+    for _ in range(3):
+        assert client.post("/api/v1/auth/login", json=bad).status_code == 401
+
+    locked = client.post("/api/v1/auth/login", json=bad)
+    assert locked.status_code == 429
+    assert int(locked.headers["Retry-After"]) > 0
+
+    # Even the correct password is refused while locked.
+    good = client.post(
+        "/api/v1/auth/login",
+        json={"email": "recruiter@heratest.com", "password": "ValidRecruiterPassword123!"},
+    )
+    assert good.status_code == 429
+
+    rows = db_session.scalars(select(AuditLog).where(AuditLog.action == "auth.login_failed")).all()
+    categories = [(row.event_metadata or {}).get("category") for row in rows]
+    assert categories.count("invalid_credentials") == 3
+    assert "account_locked" in categories
+
+
+def test_lockout_is_per_email_and_resets_after_success(
+    client, seeded_recruiter, seeded_admin, local_login_enabled, monkeypatch
+) -> None:
+    monkeypatch.setattr(settings, "login_max_attempts", 3)
+    bad = {"email": "recruiter@heratest.com", "password": "wrong-password"}
+    for _ in range(2):
+        assert client.post("/api/v1/auth/login", json=bad).status_code == 401
+    ok = client.post(
+        "/api/v1/auth/login",
+        json={"email": "recruiter@heratest.com", "password": "ValidRecruiterPassword123!"},
+    )
+    assert ok.status_code == 200
+    # Counter was cleared by the success, so two more failures do not lock.
+    for _ in range(2):
+        assert client.post("/api/v1/auth/login", json=bad).status_code == 401
+    # A different email is unaffected by the first one's failures.
+    other = client.post(
+        "/api/v1/auth/login", json={"email": "nobody@heratest.com", "password": "x"}
+    )
+    assert other.status_code == 401
+
+
+def test_ip_wide_rate_limit(client, local_login_enabled, monkeypatch) -> None:
+    monkeypatch.setattr(settings, "login_ip_max_attempts", 3)
+    for i in range(3):
+        resp = client.post(
+            "/api/v1/auth/login", json={"email": f"user{i}@heratest.com", "password": "x"}
+        )
+        assert resp.status_code == 401
+    resp = client.post(
+        "/api/v1/auth/login", json={"email": "another@heratest.com", "password": "x"}
+    )
+    assert resp.status_code == 429
+
+
+def test_protected_route_rejects_without_token(client) -> None:
+    assert client.get("/api/v1/jobs").status_code == 401
+    assert client.get("/api/v1/auth/me").status_code == 401

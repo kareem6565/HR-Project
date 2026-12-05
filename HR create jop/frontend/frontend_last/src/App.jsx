@@ -47,7 +47,7 @@ function AuthenticatedRoutes() {
       <Routes>
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
-        {/* The shared HR portal owns sign-in; keep only the SSO return screen here. */}
+        {/* Email/password sign-in is at /login; /sso/callback is the legacy HR portal return. */}
         <Route path="/login" element={<Login />} />
         <Route path="/landing" element={<LandingPage />} />
         <Route element={<AuthLayout />}>

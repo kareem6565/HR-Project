@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 
 import jwt
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -23,6 +23,7 @@ from app.models.organization import Organization
 from app.models.user import User
 from app.services.audit_service import AuditService
 from app.services.hr_sso_assertion_service import consume_assertion
+from app.services.login_throttle import login_throttle
 
 router = APIRouter()
 
@@ -212,83 +213,69 @@ def exchange_hr_assertion(
 
 
 @router.post("/auth/login", response_model=TokenResponse)
-def login(body: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
+def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)) -> TokenResponse:
     """Authenticate with email and password, returning a signed JWT access token.
 
-    Local password login is disabled by default: the HR Manager (`login.php`) is
-    the single entry point and the recruitment workspace is reached through
-    `/auth/sso/exchange`. Set ``ALLOW_LOCAL_LOGIN=true`` only for development
-    or automated tests.
-
-    Uses a generic authentication failure message that does not disclose whether
-    the account exists or its active status.
+    Failed attempts are audited and counted per (email, client IP) and per client
+    IP. After ``LOGIN_MAX_ATTEMPTS`` failures the pair is locked out for the rest of
+    the ``LOGIN_LOCKOUT_SECONDS`` window and the API answers 429 with Retry-After.
+    A generic failure message is used so the response does not reveal whether the
+    account exists or is active.
     """
     if not settings.allow_local_login:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail=(
-                "Local password login is disabled. "
-                "Sign in through the HR Manager to open the recruitment workspace."
-            ),
+            detail="Password login is disabled on this deployment.",
         )
 
     email_clean = body.email.strip().lower()
+    ip = request.client.host if request.client else "unknown"
+
+    blocked = login_throttle.check(
+        email_clean,
+        ip,
+        max_attempts=settings.login_max_attempts,
+        ip_max_attempts=settings.login_ip_max_attempts,
+        window_seconds=settings.login_lockout_seconds,
+    )
+    if blocked is not None:
+        category, retry_after = blocked
+        AuditService().log_auth_failure(db, category=category)
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many failed sign-in attempts. Try again later.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+    def fail(category: str, organization_id: uuid.UUID | None) -> HTTPException:
+        login_throttle.record_failure(email_clean, ip)
+        AuditService().log_auth_failure(db, category=category, organization_id=organization_id)
+        return HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
     stmt = select(User).where(func.lower(User.email) == email_clean)
     if body.organization_id is not None:
         stmt = stmt.where(User.organization_id == body.organization_id)
 
     users = db.scalars(stmt).all()
-    if len(users) == 0 or len(users) > 1:
-        from app.services.audit_service import AuditService
-
-        AuditService().log_auth_failure(
-            db, category="invalid_credentials", organization_id=body.organization_id
-        )
-        # Generic error message to prevent account enumeration
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+    if len(users) != 1:
+        raise fail("invalid_credentials", body.organization_id)
 
     user = users[0]
     if not user.is_active or user.status != "active":
-        from app.services.audit_service import AuditService
-
-        AuditService().log_auth_failure(
-            db, category="account_inactive", organization_id=user.organization_id
-        )
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise fail("account_inactive", user.organization_id)
 
     if not user.password_hash or not verify_password(body.password, user.password_hash):
-        from app.services.audit_service import AuditService
-
-        AuditService().log_auth_failure(
-            db, category="invalid_credentials", organization_id=user.organization_id
-        )
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise fail("invalid_credentials", user.organization_id)
 
     organization = db.get(Organization, user.organization_id)
     if organization is None or organization.status != "active":
-        from app.services.audit_service import AuditService
+        raise fail("organization_inactive", user.organization_id)
 
-        AuditService().log_auth_failure(
-            db, category="organization_inactive", organization_id=user.organization_id
-        )
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
+    login_throttle.reset_pair(email_clean, ip)
     token = create_access_token(
         user_id=user.id,
         organization_id=user.organization_id,

@@ -10551,3 +10551,13 @@ html[dir="rtl"] .main { margin-left: 0; margin-right: 240px; width: calc(100% - 
   align-items: center;
   gap: 6px;
 }
+
+.login-error {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid #f0c4c4;
+  border-radius: 8px;
+  background: #fdf1f1;
+  color: #9b2c2c;
+  font-size: 13px;
+}

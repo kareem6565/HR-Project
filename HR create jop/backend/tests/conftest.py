@@ -73,6 +73,15 @@ def _force_fake_ai_provider() -> Generator[None, None, None]:
 
 
 @pytest.fixture(autouse=True)
+def _reset_login_throttle() -> Generator[None, None, None]:
+    from app.services.login_throttle import login_throttle
+
+    login_throttle.clear()
+    yield
+    login_throttle.clear()
+
+
+@pytest.fixture(autouse=True)
 def _disable_background_screening_worker(monkeypatch: pytest.MonkeyPatch) -> None:
     """Keep TestClient lifespans from polling the application database.
 

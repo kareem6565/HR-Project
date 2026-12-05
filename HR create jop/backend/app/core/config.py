@@ -175,7 +175,10 @@ class Settings(BaseSettings):
     hr_sso_shared_secret: str = Field(default="", validation_alias="HR_SSO_SHARED_SECRET")
     hr_sso_organization_id: str = Field(default="", validation_alias="HR_SSO_ORGANIZATION_ID")
     hr_sso_issuer: str = Field(default="hr-manager", validation_alias="HR_SSO_ISSUER")
-    allow_local_login: bool = Field(default=False, validation_alias="ALLOW_LOCAL_LOGIN")
+    allow_local_login: bool = Field(default=True, validation_alias="ALLOW_LOCAL_LOGIN")
+    login_max_attempts: int = Field(default=5, ge=1, validation_alias="LOGIN_MAX_ATTEMPTS")
+    login_ip_max_attempts: int = Field(default=30, ge=1, validation_alias="LOGIN_IP_MAX_ATTEMPTS")
+    login_lockout_seconds: int = Field(default=900, ge=1, validation_alias="LOGIN_LOCKOUT_SECONDS")
     enable_screening_worker: bool = Field(default=True, validation_alias="ENABLE_SCREENING_WORKER")
     apify_api_token: str | None = Field(default=None, validation_alias="APIFY_API_TOKEN")
     apify_linkedin_jobs_actor_id: str = Field(
