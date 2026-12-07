@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import uuid
 from datetime import UTC, datetime
 from typing import Any, Protocol
@@ -11,6 +12,8 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.models import SourcingCandidate, SourcingSearch
+
+logger = logging.getLogger(__name__)
 
 ACTOR_ERRORS = {
     "start_unknown": (
@@ -239,6 +242,20 @@ class ApifySourcingProvider:
                     db.add(candidate)
                     added += 1
                 if added == 0:
+                    # Distinguish "the provider found nothing" from "we could not read
+                    # what it returned": log the dataset size and the item keys only,
+                    # never profile values.
+                    logger.warning(
+                        "Sourcing actor returned no usable profiles.",
+                        extra={
+                            "search_id": str(search.id),
+                            "actor_id": search.actor_id,
+                            "dataset_items": len(items),
+                            "item_keys": sorted(
+                                {key for item in items if isinstance(item, dict) for key in item}
+                            )[:40],
+                        },
+                    )
                     self._fail(search, "empty_result")
                     return
                 search.status = "succeeded"
