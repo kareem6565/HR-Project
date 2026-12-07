@@ -1,8 +1,7 @@
-"""Create the HERA organization used by the HR Manager single sign-on.
+"""Create the HERA organization a fresh deployment starts with.
 
-A fresh clone starts with an empty database: Alembic creates the tables but
-not the organization that `HR_SSO_ORGANIZATION_ID` points to. This script
-creates it idempotently using the ID already configured for HR SSO.
+A fresh clone starts with an empty database: Alembic creates the tables but not
+the organization. This script creates it idempotently.
 
 Usage (from `HR create jop/backend/`)::
 
@@ -12,8 +11,7 @@ Environment overrides::
 
     HERA_DATABASE_URL    defaults to the local docker-compose database
     HERA_ORG_NAME        organization display name (default: Smart HR)
-HR_SSO_ORGANIZATION_ID  read from the environment or backend/.env; a fixed
-                        development ID is used only if unset
+    HERA_ORG_ID          organization id; a fixed development id is used if unset
 """
 
 from __future__ import annotations
@@ -21,7 +19,6 @@ from __future__ import annotations
 import os
 import sys
 import uuid
-from pathlib import Path
 
 import psycopg
 
@@ -34,15 +31,8 @@ DEFAULT_ORG_ID = "83d952e6-a8bb-45c2-b7e2-4ce18f013e66"
 
 
 def configured_org_id() -> uuid.UUID:
-    """Use the SSO organization ID that the backend will validate against."""
-    value = os.getenv("HR_SSO_ORGANIZATION_ID", "").strip()
-    if not value:
-        env_file = Path(__file__).resolve().parents[1] / "backend" / ".env"
-        if env_file.is_file():
-            for line in env_file.read_text(encoding="utf-8-sig").splitlines():
-                key, separator, raw_value = line.partition("=")
-                if separator and key.strip() == "HR_SSO_ORGANIZATION_ID":
-                    value = raw_value.strip().strip("\"'")
+    """Return the organization id to create, from HERA_ORG_ID or the dev default."""
+    value = os.getenv("HERA_ORG_ID", "").strip()
     return uuid.UUID(value or DEFAULT_ORG_ID)
 
 

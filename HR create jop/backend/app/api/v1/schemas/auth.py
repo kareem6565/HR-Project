@@ -13,10 +13,6 @@ class LoginRequest(BaseModel):
     organization_id: uuid.UUID | None = None
 
 
-class HRSsoExchangeRequest(BaseModel):
-    assertion: str = Field(min_length=1, max_length=8192)
-
-
 class UserProfileResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

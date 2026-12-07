@@ -9,7 +9,7 @@ architecture or product documentation.
 ## Location
 
 - Package: `backend/app/ai/contracts/`
-- Maps to the AI application layer described in `docs/architecture.md`.
+- Maps to the AI application layer of the backend (`backend/app/ai/`).
 - Contracts are plain Pydantic models: no SQLAlchemy, no database behavior, and
   no HR final decision fields.
 

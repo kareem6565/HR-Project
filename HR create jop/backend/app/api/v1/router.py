@@ -12,7 +12,6 @@ from app.api.v1.routes.candidate_portal import router as candidate_portal_router
 from app.api.v1.routes.candidate_profiles import router as candidate_profiles_router
 from app.api.v1.routes.candidates import router as candidates_router
 from app.api.v1.routes.chat import router as chat_router
-from app.api.v1.routes.employee_chat import router as employee_chat_router
 from app.api.v1.routes.evaluations import router as evaluations_router
 from app.api.v1.routes.feedback_learning import router as feedback_learning_router
 from app.api.v1.routes.github_evidence import public_router as github_evidence_public_router
@@ -44,7 +43,6 @@ recruitment_router = APIRouter(dependencies=[Depends(require_roles("admin", "rec
 
 api_router.include_router(health_router, tags=["health"])
 api_router.include_router(auth_router, tags=["auth"])
-api_router.include_router(employee_chat_router, tags=["employee-chat"])
 recruitment_router.include_router(audit_logs_router, tags=["audit-logs"])
 recruitment_router.include_router(billing_router, tags=["billing"])
 recruitment_router.include_router(users_router, tags=["users"])

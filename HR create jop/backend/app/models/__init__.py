@@ -13,7 +13,6 @@ from app.models.hr_decision import HRDecision
 from app.models.hr_feedback_correction import HRFeedbackCorrection
 from app.models.hr_google_connection import HRGoogleConnection
 from app.models.hr_google_oauth_state import HRGoogleOAuthState
-from app.models.hr_sso_assertion_use import HRSSOAssertionUse
 from app.models.interview import Interview
 from app.models.interview_availability import InterviewAvailability
 from app.models.interview_question import InterviewQuestion

@@ -117,10 +117,12 @@ Copy-Item .env.example .env
 docker compose up --build -d
 ```
 
-Open <http://localhost:8080> and <http://localhost:8000/docs>. Compose defaults
-to `AI_PROVIDER=fake` so it can run without cloud credentials. To use Ollama,
-set `AI_PROVIDER=ollama` and `OLLAMA_API_KEY` in the root `.env`; Compose passes
-the provider settings to the backend. Never commit either `.env` file.
+Open <http://localhost:8081> and <http://localhost:8000/docs>. Compose defaults
+to `AI_PROVIDER=openrouter` with the free `openrouter/free` model, so it runs
+without a paid key; set `OPENROUTER_API_KEY` in the root `.env` for real model
+calls. To use Ollama instead, set `AI_PROVIDER=ollama` and `OLLAMA_API_KEY`.
+Compose passes the provider settings to the backend. Never commit either `.env`
+file.
 
 ## Configuration
 
@@ -132,7 +134,7 @@ settings are supplied by the root `.env` and `docker-compose.yml`.
 | `DATABASE_URL` | Application PostgreSQL connection. |
 | `TEST_DATABASE_URL` | Separate disposable test database; test setup recreates its tables. |
 | `STORAGE_ROOT_DIR` | Backend file storage root (default: `backend/storage`). |
-| `AI_PROVIDER` | `ollama`, `soal`, or `fake`. |
+| `AI_PROVIDER` | `openrouter` (default), `ollama`, `soal`, or `fake`. |
 | `OLLAMA_API_KEY`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | Ollama Cloud access and model; default model is `gemma4:31b`. |
 | `SOAL_API_KEY`, `SOAL_BASE_URL`, `SOAL_MODEL` | Optional Soal-compatible provider configuration. |
 | `JWT_SECRET_KEY` | Required signing secret; use a unique high-entropy value outside tests. |
@@ -171,12 +173,12 @@ CVs only. Ordinary pytest must not make live model calls.
 - `backend/` — FastAPI routes, services, AI provider/workflows, worker, models, migrations, and tests.
 - `frontend/frontend_last/` — canonical React/Vite application.
 - `tools/` — Windows runbooks, synthetic quality runners, and screening validation utilities.
-- `docs/` — architecture, product requirements, development rules, design direction, and roadmap.
+- `docs/` — product requirements, development rules, design direction, and roadmap. How the system actually runs is the repo-root `AGENTS.md`.
 - `backend/storage/` — runtime upload storage; never commit generated candidate files.
 
-`frontend/app` is a manual-test harness; it is not the canonical frontend.
-`n8n_workflow.json` and `docs/HERA_system_flow.html` are legacy/reference
-artifacts and are not runtime architecture.
+`frontend/frontend_last/` is the only frontend. The old manual-test harness
+(`frontend/app`), the n8n sketch (`n8n_workflow.json`) and the old flow diagram
+(`docs/HERA_system_flow.html`) were removed because nothing ran them.
 
 ## Security and data handling
 

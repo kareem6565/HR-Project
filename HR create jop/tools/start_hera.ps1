@@ -1,7 +1,7 @@
-# Starts the complete HERA + HR Manager Docker Compose stack.
+# Starts the HERA Docker Compose stack (postgres, backend, frontend).
 #   tools\start_hera.ps1              # Start all services, using existing images
 #   tools\start_hera.ps1 -Build       # Rebuild application images, then start
-#   tools\start_hera.ps1 -InfraOnly   # Start only PostgreSQL + HR Manager
+#   tools\start_hera.ps1 -InfraOnly   # Start only PostgreSQL
 param(
     [switch]$InfraOnly,
     [switch]$Build
@@ -40,7 +40,7 @@ if (-not $dockerReady) {
     throw "Docker did not become ready. Open Docker Desktop and retry."
 }
 
-$services = @("postgres", "hr_php", "hr_web")
+$services = @("postgres")
 if (-not $InfraOnly) {
     $services += @("backend", "frontend")
 }
@@ -77,10 +77,9 @@ function Wait-ForHttp {
     throw "$Name did not become ready at $Url. Check: docker compose -p $projectName -f `"$compose`" logs $($services -join ' ')"
 }
 
-Wait-ForHttp -Name "HR Manager" -Url "http://localhost/BIC2_Mvp/login.php"
 if (-not $InfraOnly) {
     Wait-ForHttp -Name "HERA API" -Url "http://localhost:8000/api/v1/health"
-    Wait-ForHttp -Name "HERA frontend" -Url "http://localhost:8080/"
+    Wait-ForHttp -Name "HERA frontend" -Url "http://localhost:8081/"
 }
 
 Write-Output "Startup complete. Existing database volumes were left in place."

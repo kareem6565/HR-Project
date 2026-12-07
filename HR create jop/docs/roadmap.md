@@ -51,9 +51,6 @@ validation, and user-facing behavior. Recheck status as implementation changes.
 
 ## Reference-only artifacts
 
-- `n8n_workflow.json` is a legacy workflow sketch; do not run or wire it into
-  HERA.
-- `docs/HERA_system_flow.html` is a reference illustration, not runtime
-  architecture.
-- `frontend/frontend_last/` is the canonical application. `frontend/app` is a
-  manual-test harness, not the product frontend.
+- `frontend/frontend_last/` is the canonical and only frontend.
+- The n8n sketch, the old flow diagram and the manual-test harness were removed;
+  the repo-root `AGENTS.md` describes what actually runs.

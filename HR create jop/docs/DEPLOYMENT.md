@@ -9,7 +9,7 @@ Stack overview:
 | Piece | Tech | Default port | What it does |
 | --- | --- | --- | --- |
 | Backend | FastAPI (Python 3.11), Uvicorn | 8000 | API, screening worker, outbox worker |
-| Frontend | React + Vite, served by Nginx | 8080 (prod) / 5174 (dev) | The HERA web app |
+| Frontend | React + Vite, served by Nginx | 8081 (compose default) / 5174 (dev) | The HERA web app |
 | Database | PostgreSQL 16 | 5432 | All state, migrations via Alembic |
 | HR Manager (optional) | PHP + Nginx | 80 | Legacy HR ops UI, SSO entry point |
 
@@ -86,7 +86,7 @@ curl http://localhost:8000/api/v1/health
 - The backend container runs `alembic upgrade head` automatically on every
   start, so first boot creates the whole schema (current head:
   `031_sourcing_contact`).
-- Frontend: `http://<server>:8080` (set `FRONTEND_PORT` to change it).
+- Frontend: `http://<server>:8081` (set `FRONTEND_PORT` to change it).
 - API docs: `http://<server>:8000/docs`.
 - Resume uploads land in `backend/storage/` inside the container; mount a
   volume there if you want them on the host disk.
@@ -95,7 +95,7 @@ curl http://localhost:8000/api/v1/health
   backend frontend`.
 
 Put Nginx or Caddy in front for HTTPS (Caddy is the fastest path: one
-`caddy reverse-proxy --from app.yourdomain.com --to localhost:8080` line gets
+`caddy reverse-proxy --from app.yourdomain.com --to localhost:8081` line gets
 you a cert). Set `FRONTEND_BASE_URL` and `TURNSTILE_EXPECTED_HOSTNAME` to the
 real domain.
 

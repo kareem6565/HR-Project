@@ -64,7 +64,6 @@
 **/desktop.ini
 
 # Temporary document rendering files
-HR manager/.docx_render_temp/
 
 # Outdated duplicate copies; the root README defines the canonical two apps
 /Hr_Create_Jop/

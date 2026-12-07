@@ -4,12 +4,10 @@ import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import ProtectedRoute from "./components/common/ProtectedRoute";
 
-import AuthLayout from "./layouts/AuthLayout";
 import MainLayout from "./layouts/MainLayout";
 
 import Login from "./pages/auth/Login";
 import LandingPage from "./pages/landing/LandingPage";
-import SsoCallback from "./pages/auth/SsoCallback";
 
 import Dashboard from "./pages/dashboard/Dashboard";
 import JobsList from "./pages/jobs/JobsList";
@@ -47,12 +45,8 @@ function AuthenticatedRoutes() {
       <Routes>
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
-        {/* Email/password sign-in is at /login; /sso/callback is the legacy HR portal return. */}
         <Route path="/login" element={<Login />} />
         <Route path="/landing" element={<LandingPage />} />
-        <Route element={<AuthLayout />}>
-          <Route path="/sso/callback" element={<SsoCallback />} />
-        </Route>
 
         {/* Legacy identity route redirected */}
         <Route path="/identity" element={<Navigate to="/dashboard" replace />} />
