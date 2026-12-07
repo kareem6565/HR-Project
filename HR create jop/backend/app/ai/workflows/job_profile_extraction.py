@@ -14,7 +14,6 @@ are out of scope.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 import uuid
@@ -32,6 +31,7 @@ from app.ai.contracts import (
 from app.ai.markers import wrap_untrusted
 from app.ai.providers.base import AIProvider, StructuredGenerationRequest
 from app.ai.providers.errors import ProviderError
+from app.core.hashing import sha256_hex as _sha256
 from app.models import Job, JobProfile
 from app.services.errors import ValidationError
 from app.services.job_profile_service import JobProfileService
@@ -41,11 +41,6 @@ WORKFLOW_TYPE = "job_profile_extraction"
 STEP_NAME = "extract_job_profile"
 AI_COMPONENT_NAME = "job_profile_extractor"
 PROMPT_VERSION = "4"
-
-
-def _sha256(value: str) -> str:
-    """Return the hex SHA-256 digest of a string value."""
-    return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
 def _serialize_output(profile_data: dict) -> str:

@@ -20,7 +20,6 @@ transaction.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import uuid
 from dataclasses import dataclass
@@ -50,6 +49,7 @@ from app.ai.workflows.result_cache import (
     provider_identity,
 )
 from app.core.config import settings
+from app.core.hashing import sha256_hex as _sha256
 from app.models import CandidateProfile, JobApplication, JobProfile
 from app.services.candidate_profile_service import CandidateProfileService
 from app.services.errors import NotFoundError, ValidationError
@@ -68,11 +68,6 @@ EVIDENCE_AI_COMPONENT = "match_evidence_generator"
 EXPLANATION_AI_COMPONENT = "evaluation_explainer"
 PROMPT_VERSION = "4"
 PROFILE_CONTEXT_FIELDS = ("skills", "experience", "education", "certifications", "languages")
-
-
-def _sha256(value: str) -> str:
-    """Return the hex SHA-256 digest of a string value."""
-    return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
 def _serialize(value: object) -> str:

@@ -25,7 +25,6 @@ derive deterministic evidence/explanation payloads from real data).
 
 from __future__ import annotations
 
-import hashlib
 import json
 import uuid
 from collections.abc import Mapping
@@ -44,6 +43,7 @@ from app.ai.contracts import (
 from app.ai.providers.base import AIProvider, StructuredGenerationRequest
 from app.ai.providers.errors import ProviderError
 from app.ai.tools import TOOL_REGISTRY, RegisteredTool, validate_and_coerce_arguments
+from app.core.hashing import sha256_hex as _sha256
 from app.services.errors import ApplicationError, ValidationError
 from app.services.workflow_trace_service import WorkflowTraceService
 
@@ -55,11 +55,6 @@ COMPOSE_AI_COMPONENT = "hera_reply_composer"
 PROMPT_VERSION = "1"
 
 MAX_COMPOSE_INPUT_CHARS = 25000
-
-
-def _sha256(value: str) -> str:
-    """Return the hex SHA-256 digest of a string value."""
-    return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
 def _serialize(value: object) -> str:

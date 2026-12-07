@@ -22,7 +22,6 @@ evidence, or candidate evaluation.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import uuid
 from dataclasses import dataclass
@@ -44,6 +43,7 @@ from app.ai.workflows.result_cache import (
     normalized_resume_hash,
     provider_identity,
 )
+from app.core.hashing import sha256_hex as _sha256
 from app.models import Resume
 from app.services.candidate_profile_service import CandidateProfileService
 from app.services.errors import ValidationError
@@ -53,11 +53,6 @@ WORKFLOW_TYPE = "candidate_profile_extraction"
 STEP_NAME = "extract_candidate_profile"
 AI_COMPONENT_NAME = "candidate_profile_extractor"
 PROMPT_VERSION = "2"
-
-
-def _sha256(value: str) -> str:
-    """Return the hex SHA-256 digest of a string value."""
-    return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
 def _serialize_output(extracted: CandidateProfileExtractionOutput) -> str:
