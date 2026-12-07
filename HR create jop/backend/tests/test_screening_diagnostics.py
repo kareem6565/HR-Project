@@ -181,7 +181,9 @@ def test_worker_pipeline_failure_logs_actual_stage_without_sensitive_values(
             raise AssertionError("Unexpected model access in synthetic worker test.")
 
         def scalar(self, query):
-            assert "FOR UPDATE" in str(query)
+            # The item row is deliberately not locked for the whole item: the stage
+            # publisher writes to it from a second session.
+            assert "FOR UPDATE" not in str(query)
             return self.get(ScreeningBatchItem, item.id)
 
         def begin_nested(self):

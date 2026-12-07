@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from pydantic import ValidationError as PydanticValidationError
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.ai.providers import get_provider
@@ -246,11 +246,21 @@ class ScreeningWorker:
 
     @staticmethod
     def _processing_item_query(item_id: uuid.UUID):
-        """Lock an active item so lease recovery cannot reclaim live work."""
+        """Read an active item without holding a row lock for the whole item.
+
+        The item row must stay unlocked while it is being processed: progress stages are
+        published from a second session (see _publish_item_stage) and that write would wait
+        forever behind a SELECT ... FOR UPDATE held by the processing transaction. That was
+        the production deadlock: the stage update blocked on the item row, the item never
+        finished, and the lease expired.
+
+        Mutual exclusion now comes from two places instead of the row lock: the claim token
+        checked before any state is finalized, and the lease that _publish_item_stage
+        refreshes on every stage, so recovery never sees live work as stale.
+        """
         return (
             select(ScreeningBatchItem)
             .where(ScreeningBatchItem.id == item_id)
-            .with_for_update()
             .execution_options(populate_existing=True)
         )
 
@@ -522,7 +532,9 @@ class ScreeningWorker:
                         job_profile_id=approved_profile.id,
                     )
 
-                # Re-verify claim token before finalizing item state
+                # Re-verify the claim against the row itself before finalizing item state.
+                # The in-memory token cannot show a preemption; a reload can.
+                db.refresh(item)
                 if item.claim_token != claim_token:
                     raise RuntimeError("Claim token preempted before commit.")
 
@@ -599,6 +611,25 @@ class ScreeningWorker:
                 extra={"item_id": str(item_id), "exception_class": type(exc).__name__},
             )
 
+    def _stage_update_statement(self, item_id: uuid.UUID, claim_token: str, stage: str):
+        """Build the guarded stage update used on PostgreSQL.
+
+        One statement does three jobs: it publishes the stage from its own short session so
+        the API can show live progress, it refuses to write once the claim is gone or the
+        item is no longer running (checked against the row itself, after any lock wait), and
+        it pushes the lease forward so a long item is never mistaken for abandoned work.
+        """
+        now = datetime.now(UTC)
+        return (
+            update(ScreeningBatchItem)
+            .where(
+                ScreeningBatchItem.id == item_id,
+                ScreeningBatchItem.claim_token == claim_token,
+                ScreeningBatchItem.status == "running",
+            )
+            .values(stage=stage, lease_expires_at=now + timedelta(seconds=self.lease_seconds))
+        )
+
     def _publish_item_stage(
         self,
         db: Session,
@@ -618,10 +649,8 @@ class ScreeningWorker:
                     flush()
             return
         with self.session_factory() as stage_db:
-            item = stage_db.get(ScreeningBatchItem, item_id)
-            if item and item.claim_token == claim_token and item.status == "running":
-                item.stage = stage
-                stage_db.commit()
+            stage_db.execute(self._stage_update_statement(item_id, claim_token, stage))
+            stage_db.commit()
 
     @staticmethod
     def _log_item_failure(

@@ -508,10 +508,27 @@ class TestItemRetry:
 
 
 class TestWorkerProcessing:
-    def test_processing_query_locks_claimed_item_until_transaction_finishes(self):
+    def test_processing_query_does_not_lock_the_item_row(self):
+        """The item row must stay writable while it is processed.
+
+        Progress stages are published from a second session; holding SELECT ... FOR UPDATE
+        on the item for the whole item makes that write wait forever on PostgreSQL.
+        """
         statement = ScreeningWorker._processing_item_query(uuid.uuid4())
 
-        assert "FOR UPDATE" in str(statement.compile(dialect=postgresql.dialect()))
+        assert "FOR UPDATE" not in str(statement.compile(dialect=postgresql.dialect()))
+
+    def test_stage_update_is_guarded_and_refreshes_the_lease(self):
+        """One guarded statement publishes the stage and keeps the lease alive."""
+        item_id = uuid.uuid4()
+        statement = ScreeningWorker()._stage_update_statement(item_id, "claim-1", "candidate_evaluation")
+        compiled = str(statement.compile(dialect=postgresql.dialect()))
+
+        assert "UPDATE screening_batch_items" in compiled
+        assert "stage=" in compiled
+        assert "lease_expires_at=" in compiled
+        assert "claim_token =" in compiled
+        assert "status =" in compiled
 
     def test_worker_logs_resume_cleanup_failure_without_logging_file_path(self, caplog):
         class FailingStorage:

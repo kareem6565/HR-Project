@@ -109,8 +109,13 @@ def test_public_application_worker_reuses_records_and_pinned_profile(monkeypatch
             }
             return records[model]
 
+        def refresh(self, record):
+            # The worker reloads the item to re-check the claim token before finalizing.
+            return None
+
         def scalar(self, query):
-            assert "FOR UPDATE" in str(query)
+            # The item row is not locked for the whole item (see ScreeningWorker).
+            assert "FOR UPDATE" not in str(query)
             return self.get(ScreeningBatchItem, item.id)
 
         def begin_nested(self):
