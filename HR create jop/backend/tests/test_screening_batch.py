@@ -633,35 +633,6 @@ class TestWorkerProcessing:
         assert items["corrupt_cv.pdf"].status == "failed"
         assert items["corrupt_cv.pdf"].error_code is not None
 
-    @pytest.mark.soal
-    def test_worker_processing_with_soal_provider(self, client, db_session, job_a, recruiter_a):
-        pdf = make_pdf_bytes("Developer Candidate")
-        files = [("files", ("dev.pdf", io.BytesIO(pdf), "application/pdf"))]
-        post_resp = client.post(
-            f"/api/v1/jobs/{job_a.id}/screening-batches",
-            files=files,
-            headers=auth_header(recruiter_a),
-        )
-        item_id = uuid.UUID(post_resp.json()["items"][0]["id"])
-
-        storage = LocalFileSystemStorage(settings.storage_root_dir)
-        worker = ScreeningWorker(storage=storage)
-        claim = worker.claim_next_item(db_session)
-        assert claim is not None
-
-        # Temporarily flip ai_provider to soal
-        orig_provider = settings.ai_provider
-        settings.ai_provider = "soal"
-        try:
-            success = worker.process_item(db_session, claim[0], claim[1])
-            assert success is True
-
-            item = db_session.get(ScreeningBatchItem, item_id)
-            assert item.status == "done"
-            assert item.error_code is None
-        finally:
-            settings.ai_provider = orig_provider
-
     def test_worker_stale_lease_recovery(self, db_session, job_a):
         # Create an item in running state with lease_expires_at in the past
         batch = ScreeningBatch(

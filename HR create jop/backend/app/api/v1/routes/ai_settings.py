@@ -19,8 +19,6 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from app.ai.providers import ProviderError, ProviderRateLimitError
 from app.ai.providers.base import TextGenerationRequest
 from app.ai.providers.factory import resolve_ai_config
-from app.ai.providers.local import LocalProvider
-from app.ai.providers.ollama_local import OllamaLocalProvider
 from app.ai.providers.openrouter import OpenRouterProvider
 from app.api.v1.deps import RequestContext, require_roles
 from app.api.v1.schemas.ai_settings import (
@@ -101,32 +99,11 @@ def verify_ai_api_key(
     """
     config = resolve_ai_config(settings)
     api_key = body.api_key.strip() if body and body.api_key else config["api_key"]
-    model = config["model"] or {
-        "soal": settings.soal_model,
-        "openrouter": settings.openrouter_model,
-        "ollama": settings.ollama_model,
-    }.get(settings.ai_provider, "")
+    model = config["model"] or {"openrouter": settings.openrouter_model}.get(
+        settings.ai_provider, ""
+    )
 
-    if config["provider"] in {"local", "ollama_local"} and not model:
-        return VerifyApiKeyResponse(
-            ok=False,
-            message="Configure the self-hosted model name before testing the connection.",
-            model="",
-        )
-
-    if config["provider"] == "local":
-        provider = LocalProvider(
-            api_key=api_key or None,
-            model=model,
-            base_url=config["base_url"],
-        )
-    elif config["provider"] == "ollama_local":
-        provider = OllamaLocalProvider(
-            model=model,
-            base_url=config["base_url"],
-            num_ctx=settings.ollama_local_num_ctx,
-        )
-    elif config["provider"] == "openrouter":
+    if config["provider"] == "openrouter":
         if not api_key:
             return VerifyApiKeyResponse(ok=False, message="No API key configured.", model=model)
         provider = OpenRouterProvider(
@@ -143,7 +120,7 @@ def verify_ai_api_key(
             model=model,
         )
 
-    if config["provider"] not in {"local", "ollama_local"} and not api_key:
+    if not api_key:
         return VerifyApiKeyResponse(ok=False, message="No API key configured.", model=model)
     started = time.monotonic()
     try:

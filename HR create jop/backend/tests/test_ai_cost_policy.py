@@ -524,11 +524,11 @@ def test_missing_api_key_does_not_activate_fake_provider(monkeypatch):
 def test_explicit_other_provider_is_blocked_by_policy_before_http(policy_db):
     with pytest.raises(ProviderConfigurationError):
         cost_policy.authorize_and_reserve(
-            provider="soal",
-            model="gemini-3.5-flash",
-            base_url="https://soal.help/api/v1",
+            provider="ollama",
+            model="gemma4:31b",
+            base_url="https://ollama.com/v1",
             structured=False,
             metadata=None,
             has_api_key=True,
-            settings=_settings(ai_provider="soal"),
+            settings=_settings(ai_provider="fake"),
         )

@@ -1,4 +1,3 @@
-import os
 import uuid
 from datetime import UTC, datetime
 
@@ -8,10 +7,8 @@ from sqlalchemy.orm import Session
 
 from app.ai.contracts import requirement_key
 from app.ai.providers.errors import ProviderTimeoutError
-from app.ai.providers.factory import get_provider
 from app.ai.providers.fake import FakeAIProvider
 from app.ai.workflows import InterviewQuestionGenerationWorkflow
-from app.core.config import Settings
 from app.models import (
     AITrace,
     Candidate,
@@ -567,66 +564,3 @@ def test_uses_fake_provider_without_network_calls(db_session: Session) -> None:
 
 
 # --------------------------------------------------------------------------- #
-# SoalProvider (real provider, optional)
-# --------------------------------------------------------------------------- #
-
-
-def _make_soal_workflow() -> tuple[InterviewQuestionGenerationWorkflow, str]:
-    api_key = os.environ.get("SOAL_API_KEY")
-    if not api_key:
-        pytest.skip("SOAL_API_KEY is not set; skipping real Soal provider tests.")
-    settings = Settings(
-        ai_provider="soal",
-        soal_api_key=api_key,
-        soal_model="gemini-3.5-flash",
-    )
-    workflow = InterviewQuestionGenerationWorkflow(provider=get_provider(settings))
-    return workflow, api_key
-
-
-@pytest.mark.soal
-class TestSoalProviderInterviewQuestions:
-    def test_success_creates_generated_set(self, db_session: Session) -> None:
-        organization, _user, application, _job_profile, _candidate_profile = create_parent_records(
-            db_session
-        )
-        workflow, _ = _make_soal_workflow()
-
-        result = workflow.run(
-            db_session,
-            job_application_id=application.id,
-            organization_id=organization.id,
-        )
-        db_session.commit()
-
-        question_set = db_session.get(InterviewQuestionSet, result.question_set_id)
-        run = db_session.get(WorkflowRun, result.workflow_run_id)
-        step = db_session.get(WorkflowStepTrace, result.workflow_step_trace_id)
-        trace = db_session.get(AITrace, result.ai_trace_id)
-
-        assert question_set.status == "generated"
-        assert question_set.job_application_id == application.id
-        assert question_set.provenance["provider"] == "soal"
-        assert len(question_set.questions) >= 1
-        assert run.status == "completed"
-        assert step.status == "completed"
-        assert trace.status == "succeeded"
-        assert trace.provider == "soal"
-
-    def test_missing_job_application_fails_before_any_trace(self, db_session: Session) -> None:
-        organization, _user, _application, _job_profile, _candidate_profile = create_parent_records(
-            db_session
-        )
-        workflow, _ = _make_soal_workflow()
-
-        with pytest.raises(NotFoundError, match="JobApplication was not found"):
-            workflow.run(
-                db_session,
-                job_application_id=uuid.uuid4(),
-                organization_id=organization.id,
-            )
-        db_session.commit()
-
-        assert count_rows(db_session, WorkflowRun) == 0
-        assert count_rows(db_session, AITrace) == 0
-        assert count_rows(db_session, InterviewQuestionSet) == 0

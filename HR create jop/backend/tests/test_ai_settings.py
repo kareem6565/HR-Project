@@ -144,9 +144,7 @@ def test_recruiter_cannot_access_ai_settings(client: httpx.Client) -> None:
 
 
 @pytest.mark.skipif(
-    bool(get_settings().ollama_api_key)
-    or (get_settings().ai_provider == "soal" and bool(get_settings().soal_api_key))
-    or bool(get_settings().openrouter_api_key),
+    bool(get_settings().openrouter_api_key),
     reason="requires no live provider key configured (otherwise verify performs a live call)",
 )
 def test_verify_missing_key_returns_inline_failure(client: httpx.Client) -> None:
@@ -166,8 +164,7 @@ def test_verify_refuses_non_openrouter_provider(client: httpx.Client, monkeypatc
     """The settings probe cannot bypass the approved free-only OpenRouter route."""
     from app.core.config import settings
 
-    monkeypatch.setattr(settings, "ai_provider", "ollama")
-    monkeypatch.setattr(settings, "ollama_api_key", None)
+    monkeypatch.setattr(settings, "ai_provider", "fake")
     org, user = bootstrap(client)
     h = auth_headers(org["id"], user["id"])
     with mock.patch("app.api.v1.routes.ai_settings.OpenRouterProvider") as mock_provider_cls:
@@ -180,33 +177,6 @@ def test_verify_refuses_non_openrouter_provider(client: httpx.Client, monkeypatc
     body = resp.json()
     assert body["ok"] is False
     assert "openrouter" in body["message"].lower()
-
-
-def test_verify_self_hosted_openai_compatible_without_required_api_key(
-    client: httpx.Client, monkeypatch
-) -> None:
-    """The self-hosted local provider can be checked without a cloud API key."""
-    from types import SimpleNamespace
-
-    from app.core.config import settings
-
-    monkeypatch.setattr(settings, "ai_provider", "local")
-    monkeypatch.setattr(settings, "local_llm_model", "operator-selected-model")
-    monkeypatch.setattr(settings, "local_llm_api_key", None)
-    org, user = bootstrap(client)
-    h = auth_headers(org["id"], user["id"])
-
-    with mock.patch("app.api.v1.routes.ai_settings.LocalProvider") as provider_cls:
-        provider_cls.return_value.generate_text.return_value = SimpleNamespace(text="OK")
-        response = client.post("/api/v1/settings/ai/verify", json={}, headers=h)
-
-    provider_cls.assert_called_once_with(
-        api_key=None,
-        model="operator-selected-model",
-        base_url=settings.local_llm_base_url,
-    )
-    assert response.status_code == 200
-    assert response.json()["ok"] is True
 
 
 def test_verify_with_provided_key_calls_openrouter(client: httpx.Client, monkeypatch) -> None:
