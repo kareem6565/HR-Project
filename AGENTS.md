@@ -45,11 +45,12 @@ How they connect:
 Removed on the `cleanup/live-code-and-fixes` branch (verified unreferenced before deleting):
 - `backend/app/api/v1/routes/organizations.py` and `backend/app/api/v1/schemas/organizations.py`: never included in `router.py`, so those endpoints never existed at runtime.
 - `frontend_last/src`: `components/common/Skeleton.jsx`, `context/IdentityContext.jsx`, `hooks/useIdentity.js`, `services/identityService.js`, `services/identityStorage.js`, `services/evaluationsService.js`, `services/observabilityService.js`, `utils/evaluation.js`.
+- `HR create jop/frontend/app/`: an 11-file manual-test harness. Compose builds `./frontend/frontend_last`, the CI frontend job runs there, and no file imports it.
+- Docs that described a different system: `HR create jop/ARCHITECTURE.md`, `HR create jop/docs/architecture.md`, `HR create jop/n8n_workflow.json`, `HR create jop/docs/HERA_system_flow.html`, `HR manager/database/schema.sql` (MySQL DDL) and the retired `HR manager/update_db*.php` stubs. See section 9 for what each one got wrong.
 
 Dead or stale, still in the tree (do not build on):
-- `frontend/app/` (old frontend copy).
-- `HR manager/setup.php`, `update_db*.php` (retired, return HTTP 410), `database/schema.sql` (legacy MySQL), `build_architecture_document.py`, `ERP_Analysis_Report.pdf`, `HR_System_BRD.docx`, `deliverables/`.
-- `HR create jop/n8n_workflow.json`, `design-preview/`, `docs/notes/*`, `docs/HERA_system_flow.html` (draws an ASP.NET backend that does not exist).
+- `HR manager/setup.php`, `build_architecture_document.py`, `ERP_Analysis_Report.pdf`, `HR_System_BRD.docx`, `deliverables/`.
+- `HR create jop/design-preview/`, `HR create jop/docs/notes/*`.
 
 Not dead, despite looking it (keep):
 - `backend/app/cli/*` (`bootstrap`, `retention`) and `backend/tools/*` (`migrate_pipeline_stages`, `migrate_storage_encryption`): run by hand, and imported by tests and docs.
@@ -124,9 +125,9 @@ Frontend alone (from `frontend/frontend_last/`): `npm install`, `npm run dev` (p
 
 | File | Claim | Reality |
 |---|---|---|
-| `docs/HERA_system_flow.html` | "ASP.NET" backend, "HR dashboard in ASP.NET UI" | No .NET files exist. The HR side is PHP. |
-| `docs/architecture.md` | React + TypeScript; LangChain building blocks; LangGraph workflow | Frontend is JavaScript/JSX. No LangChain or LangGraph in `pyproject.toml`. Workflows are plain Python. |
-| `ARCHITECTURE.md` | "LangGraph roadmap" as if it describes the system | Roadmap only; nothing implemented. The same file later says there is no LangGraph runtime. |
+| `docs/HERA_system_flow.html` | "ASP.NET" backend, "HR dashboard in ASP.NET UI" | No .NET files exist. The HR side is PHP. File removed on `cleanup/live-code-and-fixes`. |
+| `docs/architecture.md` | React + TypeScript; LangChain building blocks; LangGraph workflow | Frontend is JavaScript/JSX. No LangChain or LangGraph in `pyproject.toml`. Workflows are plain Python. File removed on `cleanup/live-code-and-fixes`. |
+| `ARCHITECTURE.md` | "LangGraph roadmap" as if it describes the system | Roadmap only; nothing implemented. The same file later says there is no LangGraph runtime. File removed on `cleanup/live-code-and-fixes`. |
 | `HR create jop/AGENTS.md` | Runs the "real Soal provider" with `gemini-3.5-flash`; Fake is the code default; "no production auth, no Docker deployment yet" | Default is `openrouter` / `openrouter/free`. Docker and SSO auth exist. |
 | `HR create jop/AGENTS.md` | "Current head: `020_hr_ops_schema`" | 020 is not the head; run `alembic heads`. |
 | `HR create jop/README.md` | Open `localhost:8080`; Compose defaults to `AI_PROVIDER=fake` | Frontend default is 8081; provider default is `openrouter`. |
@@ -134,7 +135,7 @@ Frontend alone (from `frontend/frontend_last/`): `npm install`, `npm run dev` (p
 | `HR create jop/README.md` | Sourcing, external ATS, email/calendar sync "not implemented" | Apify sourcing, LinkedIn job import and Google Calendar sync exist (env-gated). Email is a console adapter. |
 | `docs/roadmap.md` | External calendar sync, external sourcing, candidate communications "not implemented" | Calendar sync and Apify sourcing exist; AI outreach drafts exist (a human sends). |
 | `docs/DEPLOYMENT.md` | Frontend on port 8080 | Default is 8081 (`docker-compose.yml`). |
-| `n8n_workflow.json` | An n8n pipeline | Abandoned prototype; n8n is not in compose. |
-| `HR manager/database/schema.sql` | HR schema (MySQL DDL) | Live schema is PostgreSQL `hr_ops`, from Alembic 020+. |
+| `n8n_workflow.json` | An n8n pipeline | Abandoned prototype; n8n is not in compose. File removed on `cleanup/live-code-and-fixes`. |
+| `HR manager/database/schema.sql` | HR schema (MySQL DDL) | Live schema is PostgreSQL `hr_ops`, from Alembic 020+. File removed on `cleanup/live-code-and-fixes`. |
 | `hrezzlatestupdate.md`, `docs/agent-progress.md`, `AGENT_TASKS.md` | Read as specs | Working logs from past sessions; several items are done. |
 | `AI_COST_AUDIT.md`, `AI_RUNTIME_VERIFICATION.md` | Audits | Point-in-time snapshots; `cost_policy.py` is the source of truth for cost. |
