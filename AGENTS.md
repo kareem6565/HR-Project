@@ -50,7 +50,9 @@ Removed on the `cleanup/live-code-and-fixes` branch (verified unreferenced befor
 
 Dead or stale, still in the tree (do not build on):
 - `HR manager/setup.php`, `build_architecture_document.py`, `ERP_Analysis_Report.pdf`, `HR_System_BRD.docx`, `deliverables/`.
-- `HR create jop/design-preview/`, `HR create jop/docs/notes/*`.
+- Nothing else: `design-preview/` and `HR create jop/docs/notes/` were removed on
+  `cleanup/live-code-and-fixes` (self-contained scratch, referenced only by each
+  other).
 
 Not dead, despite looking it (keep):
 - `backend/app/cli/*` (`bootstrap`, `retention`) and `backend/tools/*` (`migrate_pipeline_stages`, `migrate_storage_encryption`): run by hand, and imported by tests and docs.
