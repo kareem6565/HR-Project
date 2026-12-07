@@ -521,7 +521,9 @@ class TestWorkerProcessing:
     def test_stage_update_is_guarded_and_refreshes_the_lease(self):
         """One guarded statement publishes the stage and keeps the lease alive."""
         item_id = uuid.uuid4()
-        statement = ScreeningWorker()._stage_update_statement(item_id, "claim-1", "candidate_evaluation")
+        statement = ScreeningWorker()._stage_update_statement(
+            item_id, "claim-1", "candidate_evaluation"
+        )
         compiled = str(statement.compile(dialect=postgresql.dialect()))
 
         assert "UPDATE screening_batch_items" in compiled
