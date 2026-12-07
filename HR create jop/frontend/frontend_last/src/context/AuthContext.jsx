@@ -104,7 +104,6 @@ export function AuthProvider({ children }) {
     roles: rolesForUser(user),
     isAdmin: rolesForUser(user).some((role) => role === "admin" || role === "administrator"),
     isRecruiter: rolesForUser(user).includes("recruiter"),
-    isHROperations: rolesForUser(user).includes("hr_operations"),
     hasAnyRole: (...requiredRoles) => requiredRoles.some((role) => rolesForUser(user).includes(role)),
     role: user?.role || null,
     login,

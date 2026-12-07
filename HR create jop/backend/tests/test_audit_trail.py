@@ -86,14 +86,17 @@ def client(db_session: Session):
 
 @pytest.fixture()
 def setup_org_and_users(db_session: Session):
-    org = Organization(name="Audit Test Org")
+    # Unique per test: fixed emails made this fixture order-dependent, because a
+    # row committed by an earlier test in the same run could collide here.
+    suffix = uuid.uuid4().hex[:12]
+    org = Organization(name=f"Audit Test Org {suffix}")
     db_session.add(org)
     db_session.flush()
 
     admin = UserService().create(
         db_session,
         organization_id=org.id,
-        email="audit-admin@example.com",
+        email=f"audit-admin-{suffix}@example.com",
         full_name="Audit Admin",
         password="ValidPassword123!",
         role="admin",
@@ -101,20 +104,20 @@ def setup_org_and_users(db_session: Session):
     recruiter = UserService().create(
         db_session,
         organization_id=org.id,
-        email="audit-recruiter@example.com",
+        email=f"audit-recruiter-{suffix}@example.com",
         full_name="Audit Recruiter",
         password="ValidPassword123!",
         role="recruiter",
     )
 
-    other_org = Organization(name="Other Test Org")
+    other_org = Organization(name=f"Other Test Org {suffix}")
     db_session.add(other_org)
     db_session.flush()
 
     other_admin = UserService().create(
         db_session,
         organization_id=other_org.id,
-        email="other-admin@example.com",
+        email=f"other-admin-{suffix}@example.com",
         full_name="Other Admin",
         password="ValidPassword123!",
         role="admin",
@@ -131,15 +134,19 @@ def setup_application_and_eval(db_session: Session, setup_org_and_users):
     candidate = Candidate(
         organization_id=org.id,
         full_name="Audit Candidate",
-        email="audit-candidate@example.com",
+        email=f"audit-candidate-{uuid.uuid4().hex[:12]}@example.com",
     )
     db_session.add(candidate)
     db_session.flush()
 
-    job = Job(organization_id=org.id, created_by_user_id=recruiter.id, title="Senior Auditor")
+    job = Job(
+        organization_id=org.id,
+        created_by_user_id=recruiter.id,
+        title=f"Senior Auditor {uuid.uuid4().hex[:8]}",
+    )
     resume = Resume(
         candidate_id=candidate.id,
-        file_uri="local://resumes/audit_candidate.pdf",
+        file_uri=f"local://resumes/audit_candidate_{uuid.uuid4().hex[:12]}.pdf",
         original_filename="audit_candidate.pdf",
         extracted_text="Experienced auditor in recruitment integrity.",
     )

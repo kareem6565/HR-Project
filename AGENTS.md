@@ -91,7 +91,7 @@ Duplicated or overlapping logic (pick one before adding a third):
 - Screening: queued `POST /jobs/{id}/screening-batches` (worker; what the UI uses) and a legacy synchronous `POST /jobs/{id}/screen` in `routes/workflows.py`.
 - Evaluation: `POST /job-applications/{id}/evaluate` and its alias under `/evaluations`.
 - `lexical_preranking_service` and `advisory_preranking_service` overlap; the advisory one is off by default.
-- AI cost docs exist twice: root `AI_*.md` and `docs/`.
+- AI cost and usage rules live in `HR create jop/docs/ai-cost-and-usage.md`; the four dated root snapshots were removed on this branch.
 
 ## 5. Run it in dev
 
@@ -167,4 +167,3 @@ Frontend alone (from `frontend/frontend_last/`): `npm install`, `npm run dev` (p
 | `n8n_workflow.json` | An n8n pipeline | Abandoned prototype; n8n is not in compose. File removed on `cleanup/live-code-and-fixes`. |
 | `HR manager/database/schema.sql` | HR schema (MySQL DDL) | Live schema is PostgreSQL `hr_ops`, from Alembic 020+. File removed on `cleanup/live-code-and-fixes`. |
 | `hrezzlatestupdate.md`, `docs/agent-progress.md`, `AGENT_TASKS.md` | Read as specs | Working logs from past sessions; several items are done. |
-| `AI_COST_AUDIT.md`, `AI_RUNTIME_VERIFICATION.md` | Audits | Point-in-time snapshots; `cost_policy.py` is the source of truth for cost. |

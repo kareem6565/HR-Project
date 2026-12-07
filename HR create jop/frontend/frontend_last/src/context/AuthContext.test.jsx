@@ -9,14 +9,13 @@ import * as authStorage from "../services/authStorage";
 
 // Test component exposing AuthContext values and actions
 function TestConsumer() {
-  const { status, user, error, isAuthenticated, isAdmin, isRecruiter, isHROperations, login, logout } = useAuth();
+  const { status, user, error, isAuthenticated, isAdmin, isRecruiter, login, logout } = useAuth();
   return (
     <div>
       <div data-testid="status">{status}</div>
       <div data-testid="is-authenticated">{String(isAuthenticated)}</div>
       <div data-testid="is-admin">{String(isAdmin)}</div>
       <div data-testid="is-recruiter">{String(isRecruiter)}</div>
-      <div data-testid="is-hr-operations">{String(isHROperations)}</div>
       <div data-testid="user-email">{user?.email || "none"}</div>
       <div data-testid="user-role">{user?.role || "none"}</div>
       <div data-testid="error-message">{error || "none"}</div>
@@ -78,7 +77,6 @@ describe("AuthContext lifecycle and session management", () => {
     expect(screen.getByTestId("is-authenticated").textContent).toBe("true");
     expect(screen.getByTestId("is-admin").textContent).toBe("true");
     expect(screen.getByTestId("is-recruiter").textContent).toBe("false");
-    expect(screen.getByTestId("is-hr-operations").textContent).toBe("false");
     expect(screen.getByTestId("user-email").textContent).toBe("admin@company.com");
   });
 
@@ -102,14 +100,14 @@ describe("AuthContext lifecycle and session management", () => {
     expect(screen.getByTestId("is-authenticated").textContent).toBe("false");
   });
 
-  it("restores both workspace roles from the authenticated profile", async () => {
+  it("restores the recruiter role from the authenticated profile", async () => {
     authStorage.setToken("saved-access-token");
     vi.spyOn(authService, "getCurrentUser").mockResolvedValueOnce({
       id: "user-hera-hr",
       email: "hrm.hr001@sso.hera.local",
       full_name: "Hera HR User",
       role: "recruiter",
-      roles: ["recruiter", "hr_operations"],
+      roles: ["recruiter"],
       organization_id: "org-456",
       is_active: true,
       status: "active",
@@ -125,7 +123,6 @@ describe("AuthContext lifecycle and session management", () => {
       expect(screen.getByTestId("status").textContent).toBe("authenticated");
     });
     expect(screen.getByTestId("is-recruiter").textContent).toBe("true");
-    expect(screen.getByTestId("is-hr-operations").textContent).toBe("true");
   });
 
   it("transitions to unavailable and retains recoverable error when backend is down", async () => {

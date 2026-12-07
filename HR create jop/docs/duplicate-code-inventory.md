@@ -47,7 +47,7 @@ behaviour, so they are listed, not merged.
 - **Preranking.** `app/services/lexical_preranking_service.py` and
   `app/services/advisory_preranking_service.py` overlap; the advisory one is off
   by default (`A5_PRERANK_ENABLED`).
-- **AI cost documentation exists twice.** Root `AI_COST_AUDIT.md`,
-  `AI_COST_POLICY.md`, `AI_USAGE_MONITORING.md` and
-  `HR create jop/docs/` describe the same rules; `app/ai/cost_policy.py` is the
-  only source of truth for behaviour.
+- **AI cost documentation** is now in one place,
+  `HR create jop/docs/ai-cost-and-usage.md`, after the four dated root snapshots
+  were removed. `app/ai/cost_policy.py` remains the source of truth for
+  behaviour.

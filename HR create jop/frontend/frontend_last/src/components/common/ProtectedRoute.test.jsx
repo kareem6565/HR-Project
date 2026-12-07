@@ -79,7 +79,7 @@ describe("ProtectedRoute component", () => {
     expect(screen.getByTestId("sensitive-data")).toBeInTheDocument();
   });
 
-  it("allows a dual-role user when any assigned role matches the protected module", () => {
+  it("allows a multi-role user when any assigned role matches the protected module", () => {
     renderWithAuth(
       {
         status: "authenticated",
@@ -87,7 +87,7 @@ describe("ProtectedRoute component", () => {
           id: "u-3",
           email: "hr-recruiter@test.com",
           role: "recruiter",
-          roles: ["hr_operations", "recruiter"],
+          roles: ["viewer", "recruiter"],
         },
         error: null,
       },
@@ -97,7 +97,7 @@ describe("ProtectedRoute component", () => {
     expect(screen.getByTestId("sensitive-data")).toBeInTheDocument();
   });
 
-  it("denies an HR Operations-only user from the recruitment module", () => {
+  it("denies a user whose roles do not include the protected module", () => {
     renderWithAuth(
       {
         status: "authenticated",
@@ -105,7 +105,7 @@ describe("ProtectedRoute component", () => {
           id: "u-4",
           email: "hr-only@test.com",
           role: "recruiter",
-          roles: ["hr_operations"],
+          roles: ["viewer"],
         },
         error: null,
       },
