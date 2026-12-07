@@ -16,14 +16,10 @@ export const ApiKeySource = Object.freeze({
 
 /**
  * The active AI provider resolution.
- * @typedef {"soal" | "ollama" | "ollama_local" | "local" | "openrouter" | "fake"} AiProviderValue
+ * @typedef {"openrouter" | "fake"} AiProviderValue
  */
 
 export const AiProvider = Object.freeze({
-  SOAL: "soal",
-  OLLAMA: "ollama",
-  OLLAMA_LOCAL: "ollama_local",
-  LOCAL: "local",
   OPENROUTER: "openrouter",
   FAKE: "fake",
 });
@@ -33,7 +29,7 @@ export const AiProvider = Object.freeze({
  * `has_api_key` reports presence only — the key value is never returned.
  * @typedef {object} AISettingsResponse
  * @property {AiProviderValue} provider
- * @property {string} model  Active Soal model (empty when provider is fake).
+ * @property {string} model  Active OpenRouter model (empty when provider is fake).
  * @property {ApiKeySourceValue} api_key_source
  * @property {boolean} has_api_key
  */

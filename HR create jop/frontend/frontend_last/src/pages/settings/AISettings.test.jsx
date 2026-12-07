@@ -8,8 +8,8 @@ import { getAISettings } from "../../services/aiSettingsService";
 
 vi.mock("../../services/aiSettingsService", () => ({
   getAISettings: vi.fn().mockResolvedValue({
-    provider: "ollama",
-    model: "gemma4:31b",
+    provider: "openrouter",
+    model: "openrouter/free",
     is_demo: false,
     has_api_key: true,
     api_key_source: "environment",
@@ -97,23 +97,4 @@ describe("AI settings appearance", () => {
     expect(screen.getByText(/responses are simulated/i)).toBeInTheDocument();
   });
 
-  it("distinguishes self-hosted Ollama from Ollama Cloud", async () => {
-    vi.mocked(getAISettings).mockResolvedValueOnce({
-      provider: "ollama_local",
-      model: "operator-configured-model",
-      is_demo: false,
-      has_api_key: false,
-      api_key_source: "none",
-    });
-
-    render(
-      <ThemeProvider>
-        <MemoryRouter><AISettings /></MemoryRouter>
-      </ThemeProvider>,
-    );
-
-    expect(await screen.findByText("Self-hosted Ollama")).toBeInTheDocument();
-    expect(screen.getByText("Optional / not set")).toBeInTheDocument();
-    expect(screen.getByText("operator-configured-model")).toBeInTheDocument();
-  });
 });

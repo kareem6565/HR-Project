@@ -17,11 +17,7 @@ const SOURCE_LABELS = {
 
 const PROVIDER_LABELS = {
   fake: "Demo AI",
-  soal: "Soal Cloud",
-  ollama: "Ollama Cloud",
   openrouter: "OpenRouter",
-  local: "Self-hosted OpenAI-compatible",
-  ollama_local: "Self-hosted Ollama",
 };
 
 export default function AISettings() {
@@ -119,11 +115,7 @@ export default function AISettings() {
             <div className="stat-info">
               <span>API key</span>
               <strong style={{ color: settings.has_api_key ? "#12B76A" : "#F79009" }}>
-                {settings.has_api_key
-                  ? "Configured"
-                  : ["local", "ollama_local"].includes(settings.provider)
-                    ? "Optional / not set"
-                    : "Missing"}
+                {settings.has_api_key ? "Configured" : "Missing"}
               </strong>
             </div>
           </div>
