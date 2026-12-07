@@ -22,30 +22,22 @@ npm run preview   # preview the production build
 ```
 
 ## Configuration (`.env`)
-- `VITE_API_BASE_URL` — base URL including `/api/v1`. Default
-  `https://soal.help/api/v1` (the repo's OpenAI-compatible Soal gateway /
-  production FastAPI endpoint). For local work against the FastAPI backend set
-  it to `http://localhost:8000/api/v1` (as an environment variable it overrides
-  the `.env` value).
-- `VITE_HR_MANAGER_URL` — HR Manager workspace URL, default
-  `http://localhost/BIC2_Mvp/workspace.php`. The recruitment `/login` route
-  redirects here; HR Manager handles sign-in and returns HR users through the
-  existing SSO callback. Set this to the deployed HR Manager URL for production.
-- `VITE_HR_MANAGER_LOGOUT_URL` — HR Manager logout URL. After HERA revokes the
-  recruitment token, this endpoint also ends the PHP session and returns the
-  user to the HR Manager login page.
+- `VITE_API_BASE_URL` — base URL including `/api/v1`. Default `/api/v1` (the
+  nginx proxy to the backend). For local work against a FastAPI dev server set
+  it to `http://localhost:8000/api/v1`; an environment variable overrides the
+  `.env` value.
 - `VITE_ORG_ID`, `VITE_USER_ID` — legacy development defaults; these values are
-  not sent as authentication headers. Recruitment API requests use the JWT
-  issued after HR Manager SSO and kept in `sessionStorage` for the browser tab.
+  not sent as authentication headers. API requests use the JWT issued by
+  `POST /api/v1/auth/login` and kept in `sessionStorage` for the browser tab.
   The `/identity` route is retired and redirects into the protected app.
 
 ## AI provider (backend)
 Screening/evidence/explanation generation runs through the backend's AI
 provider. `backend/.env` currently sets `AI_PROVIDER=soal`,
-`SOAL_BASE_URL=https://soal.help/api/v1`, `SOAL_MODEL=gemini-3.5-flash`, and
-`SOAL_API_KEY` — the repo's OpenAI-compatible Soal gateway. With
-`AI_PROVIDER=fake` (the default when unset) the backend uses the deterministic
-`FakeAIProvider` instead. Scores are always computed by the backend
+`AI_PROVIDER=openrouter` with `OPENROUTER_MODEL=openrouter/free` and
+`OPENROUTER_API_KEY` — OpenRouter is the only live provider. With
+`AI_PROVIDER=fake` the backend uses the deterministic `FakeAIProvider` instead,
+which is what the test suite runs on. Scores are always computed by the backend
 `ScoringService`, never by the frontend.
 
 ## Folder structure

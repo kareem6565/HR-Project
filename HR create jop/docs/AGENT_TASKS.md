@@ -6,7 +6,9 @@
 Path aliases used below:
 - `BE` = `HR create jop/backend`
 - `FE` = `HR create jop/frontend/frontend_last` (the ONLY canonical frontend)
-- `HRM` = `HR manager` (PHP app; touch only where a task names it)
+- `HRM` = the old PHP `HR manager` app. It was removed on the
+  `cleanup/live-code-and-fixes` branch, together with the employee side of the
+  product; tickets below that name it are historical, not instructions.
 
 ---
 

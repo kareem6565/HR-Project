@@ -9,7 +9,7 @@ for every hiring decision.
 
 | Capability | Status | Notes |
 | --- | --- | --- |
-| Authentication and role-aware access | Implemented | HR Manager is the user-facing sign-in; short-lived SSO assertions establish recruitment JWT sessions, with admin/recruiter roles and organization scoping. |
+| Authentication and role-aware access | Implemented | Local email/password sign-in issues the recruitment JWT, with admin/recruiter roles and organization scoping. The old HR Manager SSO path is removed, so an SSO-only account needs a password set before it can sign in. |
 | Job management | Implemented | Create/edit jobs, extract and review structured job profiles, approval workflow, and source-grounded job-profile quality notes. |
 | CV intake and screening | Implemented | PDF/DOCX upload, asynchronous batches, text extraction, candidate profiles, evidence verification, deterministic score, retryable item failures, and review links. |
 | Screening progress | Implemented | The UI polls the batch API automatically and reports progress from terminal item counts; no simulated per-file progress. |
@@ -65,7 +65,7 @@ python -m venv backend\.venv
 Edit `backend\.env` before starting the backend:
 
 - Set a private, high-entropy `JWT_SECRET_KEY` of at least 32 characters.
-- For the configured Ollama Cloud model, set `AI_PROVIDER=ollama`, add `OLLAMA_API_KEY`, and keep or change `OLLAMA_BASE_URL` and `OLLAMA_MODEL` as needed.
+- For real model calls set `AI_PROVIDER=openrouter` and `OPENROUTER_API_KEY`; `AI_PROVIDER=fake` runs offline.
 - Keep `DATABASE_URL` pointed at the local `hr_ai_assistant` database. Do not point test configuration at it.
 
 Start the backend in its own PowerShell window:
@@ -89,8 +89,7 @@ npm install
 npm run dev -- --host 127.0.0.1 --port 5173
 ```
 
-Open <http://127.0.0.1:5173>. The HR Manager SSO launch URL must use this
-same frontend port (`HERA_FRONTEND_URL` in `HR manager/.env`). API docs are at <http://127.0.0.1:8000/docs>;
+Open <http://127.0.0.1:5173>. API docs are at <http://127.0.0.1:8000/docs>;
 the health endpoint is <http://127.0.0.1:8000/api/v1/health>.
 
 ### Admin account
@@ -120,9 +119,8 @@ docker compose up --build -d
 Open <http://localhost:8081> and <http://localhost:8000/docs>. Compose defaults
 to `AI_PROVIDER=openrouter` with the free `openrouter/free` model, so it runs
 without a paid key; set `OPENROUTER_API_KEY` in the root `.env` for real model
-calls. To use Ollama instead, set `AI_PROVIDER=ollama` and `OLLAMA_API_KEY`.
-Compose passes the provider settings to the backend. Never commit either `.env`
-file.
+calls. `AI_PROVIDER=fake` is the offline alternative. Compose passes the
+provider settings to the backend. Never commit either `.env` file.
 
 ## Configuration
 
@@ -134,7 +132,7 @@ settings are supplied by the root `.env` and `docker-compose.yml`.
 | `DATABASE_URL` | Application PostgreSQL connection. |
 | `TEST_DATABASE_URL` | Separate disposable test database; test setup recreates its tables. |
 | `STORAGE_ROOT_DIR` | Backend file storage root (default: `backend/storage`). |
-| `AI_PROVIDER` | `openrouter` (default), `ollama`, `soal`, or `fake`. |
+| `AI_PROVIDER` | `openrouter` (default) or `fake`. |
 | `OLLAMA_API_KEY`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | Ollama Cloud access and model; default model is `gemma4:31b`. |
 | `SOAL_API_KEY`, `SOAL_BASE_URL`, `SOAL_MODEL` | Optional Soal-compatible provider configuration. |
 | `JWT_SECRET_KEY` | Required signing secret; use a unique high-entropy value outside tests. |
@@ -157,7 +155,7 @@ npm run build
 Backend, from `backend/`:
 
 ```powershell
-pytest -m "not soal" -q
+pytest -q
 ruff check .
 ruff format --check .
 ```

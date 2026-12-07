@@ -21,14 +21,6 @@ export async function login({ email, password, organizationId }) {
   return data;
 }
 
-export async function exchangeHRSsoAssertion(assertion) {
-  const { data } = await apiClient.post("/auth/sso/exchange", { assertion });
-  if (data?.access_token) {
-    setToken(data.access_token);
-  }
-  return data;
-}
-
 export async function getCurrentUser() {
   const { data } = await apiClient.get("/auth/me");
   return data;

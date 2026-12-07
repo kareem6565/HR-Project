@@ -4,12 +4,17 @@ Read this first. Everything here was checked against the code on `main` at `d82e
 
 ## 1. What HERA is
 
-Two apps sharing one PostgreSQL database (two schemas):
+One app in `HR create jop/`: a FastAPI backend and a React frontend
+(`frontend/frontend_last/`) over one PostgreSQL database, schema `public`,
+managed by Alembic. The screening worker and the outbox worker are threads
+inside the backend process.
 
-1. **Recruitment app** in `HR create jop/`: React frontend + FastAPI backend. Schema `public`. Managed by Alembic.
-2. **HR Manager** in `HR manager/`: plain PHP (attendance, leave, payroll, HR admin). Schema `hr_ops`. Created by Alembic migration `020_hr_ops_schema`, not by PHP.
+The PHP HR Manager app (`HR manager/`, schema `hr_ops`) was removed on the
+`cleanup/live-code-and-fixes` branch. Its tables still exist and are now
+orphaned: nothing in this repo reads or writes them.
 
-There is no ASP.NET, no MySQL, no LangChain/LangGraph, no n8n, no Redis and no Celery in the running system.
+There is no ASP.NET, no MySQL, no PHP, no LangChain/LangGraph, no n8n, no Redis
+and no Celery in the running system.
 
 ## 2. What is live
 
@@ -20,14 +25,36 @@ There is no ASP.NET, no MySQL, no LangChain/LangGraph, no n8n, no Redis and no C
 | Screening worker | `backend/app/worker.py` | thread inside the backend process |
 | Outbox worker (email, Google Calendar) | `backend/app/services/outbox_worker.py` | thread inside the backend process |
 | Frontend | `HR create jop/frontend/frontend_last` (React 19, Vite 5, JS/JSX) | compose `frontend` (nginx), host port 8081, proxies `/api/` to `backend:8000` |
-| HR Manager | `HR manager/*.php`, `api/*.php`, `includes/*.php` | compose `hr_php` (PHP-FPM) + `hr_web` (nginx, port 80, path `/BIC2_Mvp`) |
 
 How they connect:
 - Browser -> frontend nginx -> `/api/v1` -> backend -> Postgres `public`.
-- Browser -> `hr_web` -> `hr_php` -> Postgres `hr_ops`.
-- PHP -> React handoff: `HR manager/launch_recruitment.php` signs a 45 second HS256 JWT and redirects to `/sso/callback#assertion=...`; React calls `POST /api/v1/auth/sso/exchange` and keeps the Bearer token in sessionStorage. The React login page also signs in directly with email and password (`POST /api/v1/auth/login`).
-- PHP -> FastAPI employee chat: `HR manager/api/employee_chat.php` -> `POST /api/v1/employee-chat/message` with header `X-HR-Employee-Assertion` (audience `hera-employee-chat`).
-- Backend external calls: OpenRouter (default AI), Apify (sourcing, off without env), GitHub public API, Google Calendar.
+- Login is local email/password (`POST /api/v1/auth/login`); the frontend keeps
+  the Bearer token in sessionStorage. The old HR SSO path
+  (`/auth/sso/exchange`, `/sso/callback`) is gone, so an account that only ever
+  used SSO has no password and cannot sign in until one is set or reset.
+- Backend external calls: OpenRouter (AI), Apify (sourcing, off without env),
+  GitHub public API, Google Calendar (outbox worker).
+
+```mermaid
+flowchart LR
+    browser["Browser<br/>React 19 + Vite<br/>frontend_last"]
+    nginx["nginx (frontend container)<br/>host port 8081"]
+    api["FastAPI backend<br/>app/main.py, /api/v1<br/>port 8000"]
+    worker["Screening worker<br/>app/worker.py<br/>thread in the API process"]
+    outbox["Outbox worker<br/>outbox_worker.py<br/>thread in the API process"]
+    db[("PostgreSQL 16<br/>schema public")]
+    llm["OpenRouter API<br/>(AI_PROVIDER=openrouter)"]
+    ext["Apify, GitHub API,<br/>Google Calendar"]
+
+    browser --> nginx --> api --> db
+    api --> worker --> db
+    api --> outbox --> db
+    api --> llm
+    outbox --> ext
+```
+
+Read it as: one HTTP entry point, one database, two background threads that
+only exist while the API process runs. Everything else is an outbound call.
 
 ## 3. Entry points
 
@@ -38,7 +65,6 @@ How they connect:
 - AI: `backend/app/ai/providers` (interface + factory), `ai/workflows` (5 workflows), `ai/contracts` (Pydantic output schemas), `ai/tools` (read-only chat tools), `ai/cost_policy.py`.
 - Scoring (no LLM): `backend/app/services/scoring_service.py`. The AI never produces the score.
 - Frontend: `frontend_last/src/main.jsx` -> `src/App.jsx` (all routes) -> `src/pages/*`. API client `src/services/apiClient.js` (`VITE_API_BASE_URL`, default `/api/v1`).
-- HR Manager: `HR manager/login.php`, `includes/auth.php` (session + roles admin/hr/manager/employee), `includes/db.php`.
 
 ## 4. Dead, stale, or duplicated
 
@@ -46,13 +72,15 @@ Removed on the `cleanup/live-code-and-fixes` branch (verified unreferenced befor
 - `backend/app/api/v1/routes/organizations.py` and `backend/app/api/v1/schemas/organizations.py`: never included in `router.py`, so those endpoints never existed at runtime.
 - `frontend_last/src`: `components/common/Skeleton.jsx`, `context/IdentityContext.jsx`, `hooks/useIdentity.js`, `services/identityService.js`, `services/identityStorage.js`, `services/evaluationsService.js`, `services/observabilityService.js`, `utils/evaluation.js`.
 - `HR create jop/frontend/app/`: an 11-file manual-test harness. Compose builds `./frontend/frontend_last`, the CI frontend job runs there, and no file imports it.
+- The employee / HR Manager side: the whole `HR manager/` PHP app, compose `hr_php` + `hr_web`, `HR create jop/docker/hr-manager/`, `routes/employee_chat.py`, `/auth/sso/exchange` with its assertion service and model, `frontend_last/src/pages/auth/SsoCallback.jsx` and `AuthLayout.jsx`, and the four AI providers other than OpenRouter (Soal, Ollama Cloud, self-hosted Ollama, self-hosted OpenAI-compatible). Tables were left untouched.
 - Docs that described a different system: `HR create jop/ARCHITECTURE.md`, `HR create jop/docs/architecture.md`, `HR create jop/n8n_workflow.json`, `HR create jop/docs/HERA_system_flow.html`, `HR manager/database/schema.sql` (MySQL DDL) and the retired `HR manager/update_db*.php` stubs. See section 9 for what each one got wrong.
 
 Dead or stale, still in the tree (do not build on):
-- `HR manager/setup.php`, `build_architecture_document.py`, `ERP_Analysis_Report.pdf`, `HR_System_BRD.docx`, `deliverables/`.
-- Nothing else: `design-preview/` and `HR create jop/docs/notes/` were removed on
-  `cleanup/live-code-and-fixes` (self-contained scratch, referenced only by each
-  other).
+- `build_architecture_document.py`, `ERP_Analysis_Report.pdf`, `HR_System_BRD.docx`.
+- `hrezzlatestupdate.md`, `docs/agent-progress.md` and `docs/AGENT_TASKS.md` are
+  working logs from past sessions, not specs.
+- The `hr_ops` schema and its migrations: created, unused, kept because dropping
+  tables is a data decision for the owner, not a cleanup step.
 
 Not dead, despite looking it (keep):
 - `backend/app/cli/*` (`bootstrap`, `retention`) and `backend/tools/*` (`migrate_pipeline_stages`, `migrate_storage_encryption`): run by hand, and imported by tests and docs.
@@ -71,7 +99,7 @@ Full stack (from `HR create jop/`):
 ```
 docker compose up -d --build
 ```
-Frontend http://localhost:8081, API docs http://localhost:8000/docs, HR Manager http://localhost/BIC2_Mvp. The image bakes in code, so after any pull use `docker compose up -d --build --force-recreate backend frontend`.
+Frontend http://localhost:8081, API docs http://localhost:8000/docs. The image bakes in code, so after any pull use `docker compose up -d --build --force-recreate backend frontend`.
 
 Backend without Docker (from `backend/`):
 ```
@@ -86,7 +114,7 @@ The screening worker and the outbox worker run as threads inside that process (`
 Tests (from `backend/`):
 ```
 export TEST_DATABASE_URL="postgresql+psycopg://USER:PASSWORD@HOST:PORT/DB_test"
-pytest -m "not soal"
+pytest
 ```
 `TEST_DATABASE_URL` must be a **TCP** URL: the suite only uses PostgreSQL when it can open a socket to that host and port, and otherwise silently falls back to in-memory SQLite. The test database is wiped at the start of every session, so never point it at `DATABASE_URL`. Lint: `ruff check .`.
 
@@ -99,13 +127,13 @@ Frontend alone (from `frontend/frontend_last/`): `npm install`, `npm run dev` (p
 - **`ALEMBIC` head is not the number in the filename.** Run `alembic heads`; never edit an applied migration and never renumber.
 - **Compose port 8081, not 8080.** Docs that say 8080 are stale (`FRONTEND_PORT`).
 - **A missing `LLM_API_KEY` fails silently** in the AI provider factory; check the resolved provider in the startup log before blaming a prompt.
-- **The HR Manager PHP app is a separate app.** Deleting `HR manager/` does not break the React app; nothing in the React app reads files from that folder at runtime (the login page is a port, not an import).
+- **There is one login: email and password.** `ALLOW_LOCAL_LOGIN` defaults to `true`. The HR Manager SSO is gone, so an account created through it (`hrm.<code>@sso.hera.local`) has `password_hash = NULL` and cannot sign in until a password is set. There is no code path for that; it is an operator step.
 - **`hera_dev.db`** is a leftover SQLite file, not a data source.
 
 ## 7. Do not touch without the owner's explicit OK
 
 - AI logic: prompts, workflows, contracts, scoring weights, `cost_policy.py`, paid-model settings.
-- Auth: `deps.py`, `core/security.py`, SSO files (`launch_recruitment.php`, `sso_config.php`, `routes/auth.py`), token_version logic.
+- Auth: `deps.py`, `core/security.py`, `routes/auth.py`, token_version logic.
 - Alembic history.
 - Any `organization_id` filter on a query (tenant isolation).
 - Storage encryption (`storage_service`, `core/crypto.py`) and candidate privacy (`candidate_privacy_service`).
@@ -118,10 +146,9 @@ Frontend alone (from `frontend/frontend_last/`): `npm install`, `npm run dev` (p
 2. Backend: model in `app/models` (register in `app/models/__init__.py`), Alembic revision, schema in `api/v1/schemas`, service in `app/services`, route in `api/v1/routes`, include it in `router.py`, add a test in `backend/tests`.
 3. Frontend: page in `src/pages`, route in `src/App.jsx` with `ProtectedRoute` roles, one service file in `src/services`, one test. Use `apiClient`; never call `fetch` directly against the API.
 4. AI features: output goes through a Pydantic contract in `ai/contracts`; no AI-written scores; candidate text is data, not instructions.
-5. HR Manager (PHP): `hr_ops` schema changes go through Alembic, not PHP installers. Use PDO prepared statements and the helpers in `includes/`.
-6. Do not add a new framework, queue or service container. Workers are DB-backed threads.
-7. Delete dead code only in its own commit, after the owner approves the list in section 4.
-8. Update this file when you add an entry point or remove a dead file. Run `ruff check .` and the tests before you say it is done.
+5. Do not add a new framework, queue or service container. Workers are DB-backed threads.
+6. Delete dead code only in its own commit, after the owner approves the list in section 4.
+7. Update this file when you add an entry point or remove a dead file. Run `ruff check .` and the tests before you say it is done.
 
 ## 9. Claims in the docs that are not true
 
@@ -130,10 +157,10 @@ Frontend alone (from `frontend/frontend_last/`): `npm install`, `npm run dev` (p
 | `docs/HERA_system_flow.html` | "ASP.NET" backend, "HR dashboard in ASP.NET UI" | No .NET files exist. The HR side is PHP. File removed on `cleanup/live-code-and-fixes`. |
 | `docs/architecture.md` | React + TypeScript; LangChain building blocks; LangGraph workflow | Frontend is JavaScript/JSX. No LangChain or LangGraph in `pyproject.toml`. Workflows are plain Python. File removed on `cleanup/live-code-and-fixes`. |
 | `ARCHITECTURE.md` | "LangGraph roadmap" as if it describes the system | Roadmap only; nothing implemented. The same file later says there is no LangGraph runtime. File removed on `cleanup/live-code-and-fixes`. |
-| `HR create jop/AGENTS.md` | Runs the "real Soal provider" with `gemini-3.5-flash`; Fake is the code default; "no production auth, no Docker deployment yet" | Default is `openrouter` / `openrouter/free`. Docker and SSO auth exist. |
-| `HR create jop/AGENTS.md` | "Current head: `020_hr_ops_schema`" | 020 is not the head; run `alembic heads`. |
-| `HR create jop/README.md` | Open `localhost:8080`; Compose defaults to `AI_PROVIDER=fake` | Frontend default is 8081; provider default is `openrouter`. |
-| `HR create jop/README.md` | Screening needs an Ollama Cloud key; provider is `ollama`, `soal` or `fake` | `openrouter` is the default and local providers exist. |
+| `HR create jop/AGENTS.md` | Ran the "real Soal provider" with `gemini-3.5-flash`; Fake was the code default; "no production auth, no Docker deployment yet" | Default is `openrouter` / `openrouter/free`, Fake is the test provider, Docker and password auth exist. Fixed in the same branch. |
+| `HR create jop/AGENTS.md` | "Current head: `020_hr_ops_schema`" | 020 was not the head. Fixed in the same branch: run `alembic heads`. |
+| `HR create jop/README.md` | Open `localhost:8080`; Compose defaults to `AI_PROVIDER=fake` | Frontend default is 8081; provider default is `openrouter`. Fixed in the same branch. |
+| `HR create jop/README.md` | Screening needs an Ollama Cloud key; provider was `ollama`, `soal` or `fake` | `openrouter` is the only live provider now. Fixed in the same branch. |
 | `HR create jop/README.md` | Sourcing, external ATS, email/calendar sync "not implemented" | Apify sourcing, LinkedIn job import and Google Calendar sync exist (env-gated). Email is a console adapter. |
 | `docs/roadmap.md` | External calendar sync, external sourcing, candidate communications "not implemented" | Calendar sync and Apify sourcing exist; AI outreach drafts exist (a human sends). |
 | `docs/DEPLOYMENT.md` | Frontend on port 8080 | Default is 8081 (`docker-compose.yml`). |

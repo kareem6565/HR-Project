@@ -11,7 +11,6 @@ Stack overview:
 | Backend | FastAPI (Python 3.11), Uvicorn | 8000 | API, screening worker, outbox worker |
 | Frontend | React + Vite, served by Nginx | 8081 (compose default) / 5174 (dev) | The HERA web app |
 | Database | PostgreSQL 16 | 5432 | All state, migrations via Alembic |
-| HR Manager (optional) | PHP + Nginx | 80 | Legacy HR ops UI, SSO entry point |
 
 Everything except external services runs from the root `docker-compose.yml`.
 
@@ -53,8 +52,8 @@ Monthly cost: $0 with free-tier limits (sleeps, small DB).
 
 ### What NOT to use
 
-Shared PHP hosting can run the HR Manager but not the FastAPI backend or
-Postgres properly. The Python backend needs a real VM or container host.
+Shared PHP hosting cannot run this stack. The Python backend needs a real VM or
+container host with PostgreSQL.
 
 ---
 
@@ -90,9 +89,8 @@ curl http://localhost:8000/api/v1/health
 - API docs: `http://<server>:8000/docs`.
 - Resume uploads land in `backend/storage/` inside the container; mount a
   volume there if you want them on the host disk.
-- The PHP HR Manager (`hr_php` + `hr_web`) is part of the compose file. If you
-  are not using it yet, run only the app: `docker compose up -d postgres
-  backend frontend`.
+- The compose file runs three services: `docker compose up -d postgres backend
+  frontend`. The PHP HR Manager services were removed with that app.
 
 Put Nginx or Caddy in front for HTTPS (Caddy is the fastest path: one
 `caddy reverse-proxy --from app.yourdomain.com --to localhost:8081` line gets
@@ -125,8 +123,7 @@ with weak secrets, so set these deliberately:
 | `GOOGLE_TOKEN_ENCRYPTION_KEY` | 32+ char secret | required in production if Calendar is used |
 | `GOOGLE_OAUTH_*` | real OAuth client | needed for interview scheduling on real calendars |
 | `GOOGLE_CALENDAR_MODE` | `google` | `hera` is a dev fallback with warnings |
-| `ALLOW_LOCAL_LOGIN` | `false` normally | `true` gives a direct email/password login - useful as a break-glass while HR Manager SSO is not wired |
-| `HR_SSO_SHARED_SECRET` / `HR_SSO_ORGANIZATION_ID` | shared with the PHP HR Manager | required if HR Manager is the login entry point |
+| `ALLOW_LOCAL_LOGIN` | `true` | Email/password login. It is the only sign-in now that the HR Manager SSO is gone. |
 | `APIFY_API_TOKEN` | your Apify token | only if using job import / sourcing |
 | `APIFY_IMPORT_ENABLED` | `true` only with a token set | LinkedIn job import |
 | `APIFY_SOURCING_ENABLED` | `true` only with a token set | candidate sourcing (see section 6) |

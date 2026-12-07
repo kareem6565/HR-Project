@@ -32,8 +32,8 @@ validation, and user-facing behavior. Recheck status as implementation changes.
   do not change them to make scores appear more favorable.
 - A recruiter remains responsible for hiring decisions. AI categories and
   processing failures must not be presented as HR decisions.
-- `fake` is intended for deterministic offline development/tests;
-  `ollama` and `soal` make provider requests when configured.
+- `fake` is intended for deterministic offline development and tests;
+  `openrouter` is the only live provider.
 - Live model-quality checks use synthetic CV data and are opt-in. Ordinary
   pytest must not make live provider calls.
 

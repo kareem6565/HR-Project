@@ -78,18 +78,6 @@ export function AuthProvider({ children }) {
     []
   );
 
-  const loginWithHRAssertion = useCallback(async (assertion) => {
-    clearToken();
-    setUser(null);
-    setStatus("unauthenticated");
-    setError(null);
-    const data = await authService.exchangeHRSsoAssertion(assertion);
-    const profile = data?.user || (await authService.getCurrentUser());
-    setUser(profile);
-    setStatus("authenticated");
-    return profile;
-  }, []);
-
   const logout = useCallback(async (afterLogout) => {
     try {
       await authService.logout();
@@ -120,7 +108,6 @@ export function AuthProvider({ children }) {
     hasAnyRole: (...requiredRoles) => requiredRoles.some((role) => rolesForUser(user).includes(role)),
     role: user?.role || null,
     login,
-    loginWithHRAssertion,
     logout,
     checkAuth,
   };

@@ -50,17 +50,14 @@ npm run build          # production build
 
 - Start Postgres first: `docker compose up -d postgres` from repo root (image
   `postgres:16-alpine`, creds `hr_ai_assistant`/`hr_ai_assistant`, port 5432).
-  The compose file also runs HR Manager through Nginx + PHP-FPM; these are
-  local development services, not a production deployment.
-- Recruitment tables use the `public` schema. The PHP HR Manager in
-  `../HR manager` uses the `hr_ops` schema in the same database via PDO
-  PostgreSQL (`pdo_pgsql`) inside `hr_php`; Nginx (`hr_web`) serves it on
-  `http://localhost/BIC2_Mvp`. No XAMPP, Apache, MySQL, or local PHP runtime is
-  used. Its `setup.php`/`update_db*.php` installers are retired.
-- `POST /auth/login` is disabled by default (`ALLOW_LOCAL_LOGIN=false`).
-  Interactive sign-in is `HR manager/login.php`; recruitment uses
-  `POST /auth/sso/exchange`. Enable local password login only for development
-  or tests.
+  These are local development services, not a production deployment.
+- Tables use the `public` schema. The old PHP HR Manager app and the `hr_ops`
+  schema it wrote were removed on the `cleanup/live-code-and-fixes` branch;
+  nothing in this repo runs PHP, and the `hr_ops` tables are now orphaned.
+- `POST /auth/login` (local email + password) is the only sign-in and is on by
+  default (`ALLOW_LOCAL_LOGIN=true`). The HR Manager SSO path is removed, so an
+  account that only ever signed in through it has no password and needs one set
+  or reset before it can log in.
 - Config is loaded from `backend/.env` via `app/core/config.py`
   (pydantic-settings). Copy `backend/.env.example` to `backend/.env` if absent.
   Defaults already match the compose DB, so it usually runs with no env file.
@@ -120,13 +117,8 @@ backend\.venv\Scripts\python.exe tools\e2e_screening_flow.py   # live E2E (needs
   business logic; `backend/app/repositories/` is an empty placeholder to be
   removed later.
 - `backend/alembic/versions/` — numbered migrations (`00x_*.py`).
-- `docker/hr-manager/` — PHP-FPM Dockerfile, PHP settings, and Nginx config for
-  the sibling `HR manager/` application; Compose services are `hr_php`/`hr_web`.
 - `frontend/frontend_last/` — canonical React/Vite frontend (pages, services,
   components). Zero mock data; every page calls the live backend or shows an
   honest empty/error state.
-- `frontend/frontend3/` — retired build base `frontend_last` was copied from
-  (removed at the release checkpoint).
-- `frontend/app/` — minimal manual-test frontend (not the canonical app).
 - `backend/storage/` — runtime-generated uploads (uploaded CVs); ignored by git,
   not source.
