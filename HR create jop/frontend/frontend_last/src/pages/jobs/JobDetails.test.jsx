@@ -15,6 +15,10 @@ vi.mock("../../services/jobService", () => ({
   downloadJobSourceFile: vi.fn(),
 }));
 
+vi.mock("../../services/applicationService", () => ({
+  getApplications: vi.fn().mockResolvedValue([]),
+}));
+
 vi.mock("../../services/jobProfileService", () => ({
   listJobProfiles: vi.fn(),
   extractJobProfile: vi.fn(),
@@ -42,9 +46,9 @@ const job = {
   applicants: 2,
 };
 
-function renderPage() {
+function renderPage(tab) {
   return render(
-    <MemoryRouter initialEntries={["/jobs/job-1"]}>
+    <MemoryRouter initialEntries={[tab ? `/jobs/job-1?tab=${tab}` : "/jobs/job-1"]}>
       <Routes>
         <Route path="/jobs/:id" element={<JobDetails />} />
         <Route path="/jobs" element={<RouteProbe />} />
@@ -142,7 +146,7 @@ describe("JobDetails", () => {
     listJobProfiles.mockResolvedValue([profile]);
     updateJobProfile.mockResolvedValue(profile);
     const user = userEvent.setup();
-    renderPage();
+    renderPage("profile");
 
     await user.click(await screen.findByRole("button", { name: "Review / edit" }));
     await user.click(screen.getByRole("button", { name: "Remove" }));
@@ -182,7 +186,7 @@ describe("JobDetails", () => {
     listJobProfiles.mockResolvedValue([profile]);
     updateJobProfile.mockResolvedValue(profile);
     const user = userEvent.setup();
-    renderPage();
+    renderPage("profile");
 
     expect(await screen.findByText(/Description origin: Pasted external description/)).toBeInTheDocument();
     expect(screen.getByText("Confirm seniority level")).toBeInTheDocument();
@@ -236,14 +240,14 @@ describe("JobDetails", () => {
       profile_data: { title: "Senior Engineer", summary: "", requirements: [] },
     };
     listJobProfiles.mockResolvedValueOnce([profile]);
-    renderPage();
+    renderPage("profile");
 
     expect(await screen.findByText(/Description origin: LinkedIn import/)).toBeInTheDocument();
     expect(screen.getByText("AI extraction failed. The original listing is preserved; retry extraction or review the source manually.")).toBeInTheDocument();
     expect(screen.queryByText(/AI extracted/)).not.toBeInTheDocument();
     expect(screen.getByText("Example Co")).toBeInTheDocument();
     expect(screen.getByText("hybrid")).toBeInTheDocument();
-    expect(screen.getByText(/Role responsibilities and qualifications/)).toBeInTheDocument();
+    // Workspace tabs: the original listing lives collapsed in the profile tab.
     const originalDetails = screen.getByText("View full original job description").closest("details");
     expect(originalDetails).not.toHaveAttribute("open");
     expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument();
@@ -259,7 +263,7 @@ describe("JobDetails", () => {
     let resolveRequest;
     extractJobProfile.mockImplementationOnce(() => new Promise((resolve) => { resolveRequest = resolve; }));
     const user = userEvent.setup();
-    renderPage();
+    renderPage("profile");
 
     await user.click((await screen.findAllByRole("button", { name: "Re-run AI extraction" }))[0]);
     expect(await screen.findByText("AI is extracting structured responsibilities, qualifications, and skills…")).toBeInTheDocument();
@@ -289,7 +293,7 @@ describe("JobDetails", () => {
 
   it("explains the empty job profile and leaves extraction an explicit user action", async () => {
     const user = userEvent.setup();
-    renderPage();
+    renderPage("profile");
 
     expect(await screen.findByText(/Analyze the job description to create a draft/i)).toBeInTheDocument();
     expect(extractJobProfile).not.toHaveBeenCalled();
@@ -326,7 +330,7 @@ describe("JobDetails", () => {
         },
       },
     ]);
-    const { container } = renderPage();
+    const { container } = renderPage("profile");
 
     await screen.findByRole("heading", { name: "Senior Engineer" });
     const qualityDisclosure = container.querySelector(".job-quality-disclosure");
@@ -334,7 +338,8 @@ describe("JobDetails", () => {
     await user.click(qualityDisclosure.querySelector("summary"));
     expect(await screen.findByRole("region", { name: "Job description quality review" }))
       .toBeInTheDocument();
-    expect(screen.getAllByText("Build reliable services.")).toHaveLength(2);
+    // Profile tab only: the quote appears once (overview description is another tab).
+    expect(screen.getAllByText("Build reliable services.")).toHaveLength(1);
     expect(screen.getByText("What reliability target should candidates meet?"))
       .toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument();
@@ -384,7 +389,7 @@ describe("JobDetails", () => {
         },
       },
     ]);
-    renderPage();
+    renderPage("profile");
 
     await screen.findByRole("heading", { name: "Senior Engineer" });
     const disclosure = document.querySelector(".job-quality-disclosure");
@@ -415,7 +420,7 @@ describe("JobDetails", () => {
         profile_data: { title: "Senior Engineer", requirements: [] },
       },
     ]);
-    const { container } = renderPage();
+    const { container } = renderPage("profile");
 
     await screen.findByRole("heading", { name: "Senior Engineer" });
     await user.click(container.querySelector(".job-quality-disclosure summary"));
@@ -450,7 +455,7 @@ describe("JobDetails", () => {
         },
       },
     ]);
-    const { container } = renderPage();
+    const { container } = renderPage("profile");
 
     await screen.findByRole("heading", { name: "Senior Engineer" });
     await user.click(container.querySelector(".job-quality-disclosure summary"));
@@ -488,7 +493,7 @@ describe("JobDetails", () => {
       },
     ]);
     const user = userEvent.setup();
-    renderPage();
+    renderPage("profile");
 
     const summary = await screen.findByText("Listing source · reviewed by HR");
     await user.click(summary);
@@ -539,7 +544,7 @@ describe("JobDetails", () => {
         },
       },
     ]);
-    renderPage();
+    renderPage("profile");
 
     expect(await screen.findByText("Current Engineer Profile")).toBeInTheDocument();
     expect(screen.getByText("Must have evidence · must have")).toBeInTheDocument();
@@ -560,7 +565,7 @@ describe("JobDetails", () => {
   it("distinguishes unavailable profile data from an empty profile list", async () => {
     listJobProfiles.mockRejectedValueOnce(new Error("network error")).mockResolvedValueOnce([]);
     const user = userEvent.setup();
-    renderPage();
+    renderPage("profile");
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not load job profiles");
     expect(screen.queryByText("No structured profile yet")).not.toBeInTheDocument();

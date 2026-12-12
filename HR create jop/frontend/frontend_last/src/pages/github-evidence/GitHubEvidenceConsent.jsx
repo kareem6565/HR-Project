@@ -35,6 +35,7 @@ export default function GitHubEvidenceConsent() {
   return (
     <main className="consent-page">
       <section className="panel consent-card" aria-labelledby="github-consent-title">
+        <p className="consent-brand"><span className="public-job-mark" aria-hidden="true">HR</span><strong>HERA Careers</strong></p>
         <div className="consent-mark"><GitBranch size={24} aria-hidden="true" /></div>
         <p className="eyebrow">HERA · GITHUB EVIDENCE</p>
         <h1 id="github-consent-title">Your choice about public GitHub review</h1>

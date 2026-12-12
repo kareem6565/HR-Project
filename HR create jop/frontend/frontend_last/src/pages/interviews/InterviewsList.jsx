@@ -202,11 +202,11 @@ export default function InterviewsList() {
 
   return (
     <section>
-      <div className="section-head">
+      <header className="page-header">
         <div>
-          <p className="eyebrow">INTERVIEWS</p>
-          <h2>Interviews</h2>
-          <p className="muted-note">{stats.thisWeek} scheduled this week</p>
+          <p className="page-eyebrow">HERA / Recruitment Workspace</p>
+          <h1>Interviews</h1>
+          <p className="page-subtitle">Plan interviews, manage availability, and collect structured feedback.</p>
         </div>
         <div className="interview-heading-actions">
           <button
@@ -216,11 +216,11 @@ export default function InterviewsList() {
             <CalendarClock size={17} aria-hidden="true" />
             <span>Manage availability</span>
           </button>
-          <button className="primary" onClick={() => navigate("/interviews/schedule")}>
-            <Plus size={18} /> Schedule Interview
+          <button type="button" className="btn btn-primary" onClick={() => navigate("/interviews/schedule")}>
+            <Plus size={16} aria-hidden="true" /> Schedule interview
           </button>
         </div>
-      </div>
+      </header>
 
       <div className="stats-grid">
         <div className="stat-card">
@@ -230,6 +230,7 @@ export default function InterviewsList() {
           <div className="stat-info">
             <span>This Week</span>
             <strong>{stats.thisWeek}</strong>
+            <span className="dashboard-stat-hint">Across all interviewers</span>
           </div>
         </div>
         <div className="stat-card">
@@ -239,6 +240,7 @@ export default function InterviewsList() {
           <div className="stat-info">
             <span>Scheduled</span>
             <strong>{stats.scheduled}</strong>
+            <span className="dashboard-stat-hint">Confirmed appointments</span>
           </div>
         </div>
         <div className="stat-card">
@@ -248,6 +250,7 @@ export default function InterviewsList() {
           <div className="stat-info">
             <span>Completed</span>
             <strong>{stats.completed}</strong>
+            <span className="dashboard-stat-hint">All recorded interviews</span>
           </div>
         </div>
         <div className="stat-card">
@@ -257,6 +260,7 @@ export default function InterviewsList() {
           <div className="stat-info">
             <span>Pending Feedback</span>
             <strong>{stats.pendingFeedback}</strong>
+            <span className="dashboard-stat-hint">Past appointments awaiting outcome</span>
           </div>
         </div>
       </div>
@@ -292,6 +296,10 @@ export default function InterviewsList() {
           >
             <List size={16} /> List
           </button>
+        </div>
+        <div className="interview-workspace-links">
+          <button type="button" onClick={() => navigate("/interview-questions")}>Question library</button>
+          <button type="button" onClick={() => navigate("/interviews/availability")}>Availability</button>
         </div>
         {view === "calendar" && (
           <div className="interview-week-navigation" role="group" aria-label="Calendar week navigation">

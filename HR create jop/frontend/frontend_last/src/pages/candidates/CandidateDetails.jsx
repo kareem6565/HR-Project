@@ -193,8 +193,22 @@ export default function CandidateDetails() {
         <ArrowLeft size={17} /> Back to Candidates
       </button>
 
+      <header className="page-header">
+        <div>
+          <p className="page-eyebrow">HERA / Recruitment Workspace</p>
+          <h1>Candidate profile</h1>
+          <p className="page-subtitle">A person-level record with their profile, consent, and related applications.</p>
+        </div>
+      </header>
+
+      <nav className="job-workspace-tabs candidate-profile-tabs" aria-label="Candidate profile sections">
+        <a href="#candidate-overview">Overview</a>
+        <a href="#candidate-consent">Talent pool consent</a>
+        <a href="#candidate-applications">Applications</a>
+      </nav>
+
       {/* ===== Candidate Profile ===== */}
-      <div className="detail-hero panel">
+      <div className="detail-hero panel" id="candidate-overview">
         <div className="detail-person">
           <div className="big-avatar">
             {c.name
@@ -241,7 +255,7 @@ export default function CandidateDetails() {
         </div>
       </div>
 
-      <section className="panel talent-consent-panel" aria-labelledby="talent-consent-heading">
+      <section className="panel talent-consent-panel" id="candidate-consent" aria-labelledby="talent-consent-heading">
         <div>
           <p className="eyebrow">OPTIONAL · TALENT POOL</p>
           <h3 id="talent-consent-heading"><ShieldCheck size={17} aria-hidden="true" /> Future opportunities</h3>
@@ -299,7 +313,7 @@ export default function CandidateDetails() {
         </div>
 
         {/* ===== Job-scoped applications ===== */}
-        <div className="panel">
+        <div className="panel" id="candidate-applications">
           <div className="panel-title">
             <div>
               <p className="eyebrow">JOB-SCOPED WORK</p>

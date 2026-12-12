@@ -141,6 +141,13 @@ export default function LinkedInSourcing() {
 
   return (
     <section className="content-grid sourcing-grid">
+      <header className="page-header sourcing-page-header">
+        <div>
+          <p className="page-eyebrow">HERA / Recruitment Workspace</p>
+          <h1>Candidate Sourcing</h1>
+          <p className="page-subtitle">Find candidates beyond your applicants, ranked by fit for a role.</p>
+        </div>
+      </header>
       <div className="panel sourcing-hero">
         <p className="eyebrow"><Radar size={13} aria-hidden="true" /> LINKEDIN SOURCING</p>
         <h2>Tell HERA who you need. Get candidates from LinkedIn.</h2>

@@ -75,6 +75,13 @@ export default function AISettings() {
 
   return (
     <section>
+      <header className="page-header">
+        <div>
+          <p className="page-eyebrow">HERA / Recruitment Workspace</p>
+          <h1>Settings</h1>
+          <p className="page-subtitle">Workspace configuration for AI, appearance, and operators.</p>
+        </div>
+      </header>
       <div className="content-grid settings-grid">
         <div className="panel">
           <div className="panel-title">

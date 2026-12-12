@@ -1,122 +1,149 @@
 import React from "react";
-import { NavLink } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   LayoutDashboard,
   BriefcaseBusiness,
   FileUp,
-  ListOrdered,
   Radar,
   Users,
   ClipboardList,
   CalendarClock,
   Star,
   BarChart3,
+  Sparkles,
   Settings,
   CreditCard,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import BrandIcon from "../common/BrandIcon";
 import { BRAND } from "../../config/brand";
+import { isNavItemActive, visibleNavGroups } from "../../config/navigation";
 import useAuth from "../../hooks/useAuth";
 
-// Core MVP recruiting workflow
-const PRIMARY_NAV_ITEMS = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/jobs", label: "Jobs", icon: BriefcaseBusiness },
-  { to: "/candidates/screen", label: "Screening", icon: FileUp },
-  { to: "/matching-results", label: "Matching Results", icon: ListOrdered },
-  { to: "/sourcing", label: "LinkedIn Sourcing", icon: Radar },
-  { to: "/candidates", label: "Candidates", icon: Users },
-  { to: "/applications", label: "Applications", icon: ClipboardList },
-];
+const ICONS = {
+  LayoutDashboard,
+  BriefcaseBusiness,
+  FileUp,
+  Radar,
+  Users,
+  ClipboardList,
+  CalendarClock,
+  Star,
+  BarChart3,
+  Sparkles,
+  Settings,
+  CreditCard,
+};
 
-// Secondary operations and pipeline tools
-const SECONDARY_NAV_ITEMS = [
-  { to: "/interviews", label: "Interviews", icon: CalendarClock },
-  { to: "/talent-pool", label: "Talent Pool", icon: Star },
-  { to: "/analytics", label: "Analytics", icon: BarChart3 },
-];
+export function formatRole(role) {
+  const labels = {
+    admin: "Administrator",
+    administrator: "Administrator",
+    recruiter: "Recruiter",
+    hr_manager: "HR Manager",
+    hr_operations: "HR Operations",
+    hiring_manager: "Hiring Manager",
+  };
+  const normalized = String(role || "User").trim().toLowerCase();
+  return (
+    labels[normalized] ||
+    normalized.replace(/[_-]+/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase())
+  );
+}
 
-// Administrator-only configuration and observability
-const ADMIN_NAV_ITEMS = [
-  { to: "/settings", label: "Settings", icon: Settings },
-  { to: "/billing", label: "Billing", icon: CreditCard },
-];
+export function initialsFor(user) {
+  const source = user?.full_name || user?.name || user?.email || "";
+  const parts = source.replace(/@.*$/, "").split(/[\s._-]+/).filter(Boolean);
+  if (parts.length === 0) return "HR";
+  return parts.slice(0, 2).map((part) => part[0].toUpperCase()).join("");
+}
 
-export default function Sidebar({ isOpen = false }) {
-  const { isAdmin } = useAuth();
+export default function Sidebar({ isOpen = false, isCollapsed = false, onToggleCollapse }) {
+  const { user, roles } = useAuth();
+  const { pathname } = useLocation();
+  const groups = visibleNavGroups(roles || (user?.role ? [user.role] : []));
+  const displayName = user?.full_name || user?.name || formatRole(user?.role);
 
   return (
-    <aside id="hera-primary-navigation" className={`sidebar${isOpen ? " is-open" : ""}`} aria-label="Sidebar navigation">
+    <aside
+      id="hera-primary-navigation"
+      className={`sidebar${isOpen ? " is-open" : ""}${isCollapsed ? " is-collapsed" : ""}`}
+      aria-label="Sidebar navigation"
+    >
       <div className="brand">
         <div className="brand-icon">
           <BrandIcon size={20} />
         </div>
-        <div>
+        <div className="brand-copy">
           <strong>{BRAND.name}</strong>
           <span>{BRAND.tagline}</span>
         </div>
       </div>
 
       <nav aria-label="Main navigation">
-        <div className="nav-section" role="group" aria-label="Primary workflow">
-          {PRIMARY_NAV_ITEMS.map(({ to, label, icon: Icon, badge }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end
-              title={label}
-              aria-label={label}
-              className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
-            >
-              <Icon size={19} aria-hidden="true" />
-              <span>{label}</span>
-              {badge ? <span className="nav-badge">{badge}</span> : null}
-            </NavLink>
-          ))}
-        </div>
-
-        <div className="nav-section" role="group" aria-label="Secondary tools">
-          <div className="nav-section-title" aria-hidden="true">
-            Operations
+        {groups.map((group) => (
+          <div key={group.id} className="nav-section" role="group" aria-label={group.label}>
+            <div className="nav-section-title" aria-hidden="true">
+              {group.label}
+            </div>
+            {group.items.map((item) => {
+              const Icon = ICONS[item.icon];
+              const active = isNavItemActive(item, pathname);
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  title={item.label}
+                  aria-label={item.label}
+                  aria-current={active ? "page" : undefined}
+                  className={`nav-link ${active ? "active" : ""}`}
+                >
+                  {Icon ? <Icon size={18} aria-hidden="true" /> : null}
+                  <span className="nav-link-label">{item.label}</span>
+                </Link>
+              );
+            })}
           </div>
-          {SECONDARY_NAV_ITEMS.map(({ to, label, icon: Icon, badge }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end
-              title={label}
-              aria-label={label}
-              className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
-            >
-              <Icon size={19} aria-hidden="true" />
-              <span>{label}</span>
-              {badge ? <span className="nav-badge">{badge}</span> : null}
-            </NavLink>
-          ))}
-        </div>
+        ))}
       </nav>
 
       <div className="sidebar-bottom">
-        {isAdmin && (
-          <div className="nav-section sidebar-admin-section" role="group" aria-label="Administration">
-            <div className="nav-section-title" aria-hidden="true">
-              Admin
-            </div>
-            {ADMIN_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-              <NavLink
-                key={to}
-                to={to}
-                end
-                title={label}
-                aria-label={label}
-                className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
-              >
-                <Icon size={19} aria-hidden="true" />
-                <span>{label}</span>
-              </NavLink>
-            ))}
+        <div className="sidebar-workspace">
+          <div className="nav-section-title" aria-hidden="true">
+            Workspace
           </div>
-        )}
+          <div
+            className="sidebar-user"
+            aria-label={`Signed in as ${displayName}, ${formatRole(user?.role)}`}
+          >
+            <span className="sidebar-user-avatar" aria-hidden="true">
+              {initialsFor(user)}
+            </span>
+            <span className="sidebar-user-copy">
+              <strong>{displayName}</strong>
+              <span>{formatRole(user?.role)}</span>
+            </span>
+          </div>
+        </div>
+        {onToggleCollapse ? (
+          <button
+            type="button"
+            className="sidebar-collapse-toggle"
+            onClick={onToggleCollapse}
+            aria-expanded={!isCollapsed}
+            aria-controls="hera-primary-navigation"
+            aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {isCollapsed ? (
+              <PanelLeftOpen size={17} aria-hidden="true" />
+            ) : (
+              <PanelLeftClose size={17} aria-hidden="true" />
+            )}
+            <span className="nav-link-label">Collapse</span>
+          </button>
+        ) : null}
         <div className="powered">{BRAND.powered}</div>
       </div>
     </aside>

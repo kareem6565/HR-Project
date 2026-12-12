@@ -714,11 +714,21 @@ export default function JobForm() {
           <span className="job-draft-indicator"><ShieldCheck size={16} aria-hidden="true" /> Draft workflow</span>
         </div>
 
-        {!isEdit && <div className="job-form-step-heading">
+        <nav className="job-steps" aria-label="Job creation steps">
+          <ol>
+            <li><a href="#job-start"><span>1</span> Start</a></li>
+            <li><a href="#job-description"><span>2</span> Description &amp; requirements</a></li>
+            <li><a href="#job-details"><span>3</span> Job basics</a></li>
+            <li><a href="#job-review"><span>4</span> Review &amp; save</a></li>
+          </ol>
+          <p>Work through each section in order, or jump to the part you need. Nothing is published from this form — the job stays a draft until its profile is approved.</p>
+        </nav>
+
+        {!isEdit && <div className="job-form-step-heading" id="job-start">
           <span className="job-form-step-number" aria-hidden="true">1</span>
           <div><h4>Choose how to start</h4><p>Select one approach. You can review and edit everything before saving.</p></div>
         </div>}
-        <div className="job-creation-methods" role="group" aria-label="Job description creation method">
+        <div className="job-creation-methods" role="group" aria-label="Job description creation method" id={isEdit ? "job-start" : undefined}>
           {!isEdit && <button type="button" className="secondary"
             aria-label="Import from LinkedIn"
             aria-pressed={creationMethod === "linkedin_import"}
@@ -773,7 +783,7 @@ export default function JobForm() {
         )}
 
         {creationMethod === "ai_generated" && (
-          <div className="hera-toolbar">
+          <div className="hera-toolbar" id="job-description">
             <label>
               Industry (optional)
               <input value={builderIndustry} onChange={(event) => setBuilderIndustry(event.target.value)} maxLength={100} />
@@ -986,7 +996,8 @@ export default function JobForm() {
             {analyzError}
           </p>
         )}
-        <form className="job-form-fields" onSubmit={onSubmit}>
+        <form className="job-form-fields" id="job-details" onSubmit={onSubmit}>
+          <h3 className="job-form-section-title">Job basics</h3>
           <label>
             Job Title
             {aiFields.has("title") && (
@@ -1062,6 +1073,7 @@ export default function JobForm() {
               placeholder="e.g. 2+ years"
             />
           </label>
+          <h3 className="job-form-section-title">Description &amp; requirements</h3>
           <label>
             Description (original job listing text)
             <textarea
@@ -1118,6 +1130,7 @@ export default function JobForm() {
               placeholder="C#, .NET, SQL Server, Docker"
             />
           </label>
+          <h3 className="job-form-section-title">Hiring configuration</h3>
           <label>
             Advisory pre-ranking
             <input name="prerankTopN" type="number" min="1" max="100" step="1" value={job.prerankTopN} onChange={onChange} />
@@ -1142,6 +1155,18 @@ export default function JobForm() {
               I reviewed these source details. This records my review; HERA has not verified the link or listing status.
             </label>
           </fieldset>
+          <section className="job-review-summary" id="job-review" aria-labelledby="job-review-title">
+            <h3 id="job-review-title">Review &amp; save</h3>
+            <dl>
+              <div><dt>Title</dt><dd>{job.title || "Not set yet"}</dd></div>
+              <div><dt>Department</dt><dd>{job.department || "Not set yet"}</dd></div>
+              <div><dt>Location</dt><dd>{job.location || "Not set yet"}</dd></div>
+              <div><dt>Employment type</dt><dd>{job.type}{job.workMode ? ` · ${job.workMode}` : ""}</dd></div>
+              <div><dt>Required skills</dt><dd>{job.requiredSkillsText || "None listed yet"}</dd></div>
+              <div><dt>Status after saving</dt><dd>Draft — activation follows job profile approval</dd></div>
+            </dl>
+            <p className="muted-note">AI suggestions stay editable and are never saved without your review. Saving does not publish the job or contact candidates.</p>
+          </section>
           {saveError && <p className="hera-note hera-error job-save-feedback" role="alert">{saveError}</p>}
           <button className="primary wide" type="submit" disabled={saving} aria-busy={saving}>
             {saving

@@ -44,7 +44,7 @@ describe("PublicJobApplication", () => {
 
   it("shows the selected job, fields, and configured notice", async () => {
     renderPage();
-    expect(await screen.findByRole("heading", { name: "Product Designer" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Apply for Product Designer" })).toBeInTheDocument();
     expect(screen.getByLabelText(/Full name/)).toBeInTheDocument();
     expect(screen.getByText(config.privacy_notice_text)).toBeInTheDocument();
     expect(screen.getByLabelText(/acknowledge this notice/)).toBeRequired();
@@ -53,7 +53,7 @@ describe("PublicJobApplication", () => {
   it("submits the resume and privacy notice version, then shows only a safe reference", async () => {
     const user = userEvent.setup();
     renderPage();
-    await screen.findByRole("heading", { name: "Product Designer" });
+    await screen.findByRole("heading", { name: "Apply for Product Designer" });
     await user.type(screen.getByLabelText(/Full name/), "Alex Applicant");
     await user.type(screen.getByLabelText(/Email address/), "alex@example.com");
     const resumeInput = screen.getByLabelText(/Resume \/ CV/);

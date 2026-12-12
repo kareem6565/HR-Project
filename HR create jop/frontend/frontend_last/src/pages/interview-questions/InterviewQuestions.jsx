@@ -194,16 +194,17 @@ export default function InterviewQuestions() {
         </button>
       )}
 
-      <div className="section-head">
+      <header className="page-header">
         <div>
-          <p className="eyebrow">INTERVIEW PREP</p>
-          <h2>
-            Interview Questions{candidate ? ` — ${candidate.name}` : ""}
+          <p className="page-eyebrow">HERA / Recruitment Workspace</p>
+          <h1>
+            Question library{candidate ? ` — ${candidate.name}` : ""}
             {applicationId && job?.title ? ` · ${job.title}` : ""}
-          </h2>
+          </h1>
+          <p className="page-subtitle">Reusable interview questions by category. Select the ones to use for this candidate.</p>
         </div>
         <span className="count">{selected.size} selected</span>
-      </div>
+      </header>
 
       <div className="filter-tabs">
         {categories.map((cat) => (

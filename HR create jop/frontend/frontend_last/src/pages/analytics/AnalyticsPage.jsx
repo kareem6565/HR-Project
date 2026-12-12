@@ -52,14 +52,15 @@ export default function AnalyticsPage() {
 
   return (
     <section className="analytics-page" aria-labelledby="analytics-title">
-      <header className="analytics-heading">
+      <header className="page-header analytics-heading">
         <div className="analytics-heading-copy">
+          <p className="page-eyebrow">HERA / Recruitment Workspace</p>
+          <h1 id="analytics-title">Analytics</h1>
           <p className="analytics-kicker">
             <HeraAssistantMark size={25} />
             <span>HERA · AI-ASSISTED, HR-LED</span>
           </p>
-          <h2 id="analytics-title">Hiring patterns and outcomes</h2>
-          <p>Explore application volume and current status within a selected creation period.</p>
+          <p className="page-subtitle">Hiring patterns and outcomes — application volume and current status within a selected creation period.</p>
         </div>
         <fieldset className="analytics-range">
           <legend><CalendarDays size={14} aria-hidden="true" /> Application creation period</legend>

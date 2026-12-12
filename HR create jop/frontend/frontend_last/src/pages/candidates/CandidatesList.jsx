@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Search, Plus, ChevronRight, Archive, UserRound, BadgeCheck, Sparkles, BriefcaseBusiness, CalendarDays, UsersRound } from "lucide-react";
 import Badge from "../../components/common/Badge";
 import Pagination from "../../components/common/Pagination";
@@ -24,7 +24,10 @@ export default function CandidatesList() {
   const [candidates, setCandidates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [search, setSearch] = useState("");
+  // The topbar global-search entry point lands here with ?search=…; the
+  // directory filter below is the same existing search behavior.
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(() => searchParams.get("search") || "");
   const [status, setStatus] = useState(CandidateStatus.ACTIVE);
   const [sort, setSort] = useState("date");
   const [page, setPage] = useState(1);
@@ -49,6 +52,11 @@ export default function CandidatesList() {
   };
 
   useEffect(load, []);
+
+  const searchParam = searchParams.get("search");
+  useEffect(() => {
+    if (searchParam !== null) setSearch(searchParam);
+  }, [searchParam]);
 
   // Reset back to page 1 whenever the filters change so we never land on an
   // empty page after narrowing the results.
@@ -109,15 +117,43 @@ export default function CandidatesList() {
 
   return (
     <section className="candidates-page">
-      <div className="section-head">
+      <header className="page-header">
         <div>
-          <p className="eyebrow">CANDIDATES</p>
-          <h2>All Candidates</h2>
+          <p className="page-eyebrow">HERA / Recruitment Workspace</p>
+          <h1>Candidates</h1>
+          <p className="page-subtitle">A reusable directory of candidate profiles across your workspace.</p>
         </div>
-        <button className="primary" onClick={() => navigate("/candidates/screen")}>
-          <Plus size={18} /> New Screening
+        <button type="button" className="btn btn-primary" onClick={() => navigate("/candidates/screen")}>
+          <Plus size={16} aria-hidden="true" /> New screening
         </button>
-      </div>
+      </header>
+
+      <section className="stats-grid candidates-stats" aria-label="Candidate summary">
+        <div className="stat-card dashboard-stat-card">
+          <div className="stat-icon tone-teal" aria-hidden="true"><UsersRound size={19} /></div>
+          <div className="stat-info dashboard-stat-info">
+            <span className="dashboard-stat-label">Total candidates</span>
+            <strong className="dashboard-stat-value">{candidates.length}</strong>
+            <span className="dashboard-stat-hint">Across all roles</span>
+          </div>
+        </div>
+        <div className="stat-card dashboard-stat-card">
+          <div className="stat-icon tone-teal" aria-hidden="true"><BadgeCheck size={19} /></div>
+          <div className="stat-info dashboard-stat-info">
+            <span className="dashboard-stat-label">Active profiles</span>
+            <strong className="dashboard-stat-value">{candidates.filter((c) => c.status === CandidateStatus.ACTIVE).length}</strong>
+            <span className="dashboard-stat-hint">Available records</span>
+          </div>
+        </div>
+        <div className="stat-card dashboard-stat-card">
+          <div className="stat-icon tone-teal" aria-hidden="true"><Sparkles size={19} /></div>
+          <div className="stat-info dashboard-stat-info">
+            <span className="dashboard-stat-label">With skills</span>
+            <strong className="dashboard-stat-value">{candidates.filter((c) => c.skills.length > 0).length}</strong>
+            <span className="dashboard-stat-hint">Structured profile data</span>
+          </div>
+        </div>
+      </section>
 
       {archiveMessage && (
         <p className="success-message" role="status">
@@ -125,11 +161,11 @@ export default function CandidatesList() {
         </p>
       )}
 
-      <div className="toolbar">
+      <div className="toolbar panel candidates-toolbar">
         <div className="search">
           <Search size={18} aria-hidden="true" />
           <input
-            placeholder="Search candidates..."
+            placeholder="Search by name, email, or skill..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             aria-label="Search candidates"

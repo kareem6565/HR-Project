@@ -5,9 +5,9 @@
 export const BRAND = Object.freeze({
   name: "HERA",
   shortName: "HERA",
-  tagline: "Recruitment System",
-  eyebrow: "AI RECRUITMENT",
-  powered: "AI-powered recruitment",
+  tagline: "Recruitment Workspace",
+  eyebrow: "HERA / Recruitment Workspace",
+  powered: "AI-assisted, human-led hiring",
 });
 
 export default BRAND;

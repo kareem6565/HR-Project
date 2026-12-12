@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Activity, BriefcaseBusiness, CalendarDays, CheckCircle2, ChevronDown, ClipboardList, Gauge, Link2, RotateCcw, Search, SlidersHorizontal, Sparkles, UserRound } from "lucide-react";
 import DataTable from "../../components/common/DataTable";
 import Pagination from "../../components/common/Pagination";
@@ -16,6 +16,17 @@ const DECISION_LABELS = { pending_review: "Pending review", advanced: "Advanced"
 const PIPELINE_STAGE_LABELS = { screening: "Screening", review: "HR review", interview: "Interview", offer: "Offer", hired: "Hired", rejected: "Rejected", withdrawn: "Withdrawn", archived: "Archived" };
 const PIPELINE_STAGES = Object.entries(PIPELINE_STAGE_LABELS);
 const PAGE_SIZE = 20;
+// Pipeline board columns map onto the backend application status
+// vocabulary; cards are the current page of the same filtered query.
+const PIPELINE_COLUMNS = [
+  { label: "New", statuses: ["created"] },
+  { label: "Screening", statuses: ["analysis_pending", "analyzing", "analysis_failed"] },
+  { label: "HR Review", statuses: ["ready_for_review"] },
+  { label: "Advanced", statuses: ["advanced"] },
+  { label: "Hold", statuses: ["hold"] },
+  { label: "Rejected", statuses: ["rejected", "archived"] },
+  { label: "Other", statuses: [], catchAll: true },
+];
 
 export default function ApplicationsList() {
   const [applications, setApplications] = useState([]);
@@ -24,7 +35,10 @@ export default function ApplicationsList() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [filter, setFilter] = useState("all");
+  // Dashboard metric/attention links land here pre-filtered (?status=…),
+  // reusing the same status filter the page already sends to the backend.
+  const [searchParams] = useSearchParams();
+  const [filter, setFilter] = useState(() => searchParams.get("status") || "all");
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [jobId, setJobId] = useState("");
@@ -36,6 +50,7 @@ export default function ApplicationsList() {
   const [pipelineStage, setPipelineStage] = useState("");
   const [sort, setSort] = useState("created_at:desc");
   const [advancedFiltersOpen, setAdvancedFiltersOpen] = useState(false);
+  const [view, setView] = useState("pipeline");
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -116,13 +131,14 @@ export default function ApplicationsList() {
 
   return (
     <section className="applications-page">
-      <div className="applications-page-heading">
-        <div className="applications-heading-title">
-          <span className="applications-heading-icon"><ClipboardList size={20} aria-hidden="true" /></span>
-          <div><p className="eyebrow">HIRING WORKSPACE</p><h2>Applications</h2><p>Review candidate progress and hiring decisions in one place.</p></div>
+      <header className="page-header">
+        <div>
+          <p className="page-eyebrow">HERA / Recruitment Workspace</p>
+          <h1>Applications</h1>
+          <p className="page-subtitle">Track each candidate's progress and keep hiring decisions connected to a specific job.</p>
         </div>
         <div className="applications-total-chip"><strong>{total}</strong><span>{total === 1 ? "application" : "applications"}</span></div>
-      </div>
+      </header>
 
       <div className="application-dashboard-filters panel" aria-label="Application filters">
         <div className="application-filter-groups">
@@ -197,7 +213,56 @@ export default function ApplicationsList() {
         </div>}
       </div>
 
-      {loading ? <LoadingSpinner label="Loading applications..." /> : error ? <ErrorState message="Unable to load applications. Please try again." onRetry={load} /> : <>
+      <div className="job-workspace-tabs applications-view-tabs" role="tablist" aria-label="Applications view">
+        <button type="button" role="tab" aria-selected={view === "pipeline"} className={view === "pipeline" ? "is-active" : ""} onClick={() => setView("pipeline")}>Pipeline</button>
+        <button type="button" role="tab" aria-selected={view === "table"} className={view === "table" ? "is-active" : ""} onClick={() => setView("table")}>Table</button>
+      </div>
+
+      {loading ? <LoadingSpinner label="Loading applications..." /> : error ? <ErrorState message="Unable to load applications. Please try again." onRetry={load} /> : view === "pipeline" ? <>
+        {applications.length === 0 ? (
+          <div className="panel jobs-empty-panel">
+            <p>{total === 0 && filter === "all" && !search && !jobId && !source && !dateFrom && !dateTo && !processingStatus && !decisionStatus && !pipelineStage ? "No applications yet." : "No applications match these filters."}</p>
+            {total === 0 && filter === "all" && !search && !jobId && !source && !dateFrom && !dateTo && !processingStatus && !decisionStatus && !pipelineStage
+              ? <button type="button" className="btn btn-secondary btn-small" onClick={() => navigate("/candidates/screen")}>Start screening</button>
+              : <button type="button" className="btn btn-secondary btn-small" onClick={resetFilters}>Reset filters</button>}
+          </div>
+        ) : (
+          <>
+            <div className="applications-pipeline" aria-label="Application pipeline board">
+              {PIPELINE_COLUMNS.map((column) => {
+                const cards = applications.filter((row) =>
+                  column.catchAll
+                    ? !PIPELINE_COLUMNS.some((c) => c.statuses.includes(row.status))
+                    : column.statuses.includes(row.status),
+                );
+                return (
+                  <section key={column.label} className="applications-pipeline-column" aria-label={`${column.label} applications`}>
+                    <header>
+                      <h3>{column.label}</h3>
+                      <span>{cards.length}</span>
+                    </header>
+                    {cards.length === 0 ? (
+                      <p className="applications-pipeline-empty">No applications</p>
+                    ) : cards.map((row) => (
+                      <article key={row.id} className="applications-pipeline-card">
+                        <span className="application-candidate-avatar" aria-hidden="true">{row.candidateName?.trim()?.slice(0, 1)?.toUpperCase() || "?"}</span>
+                        <strong>{row.candidateName}</strong>
+                        <span className="applications-pipeline-job">{row.job || "—"}</span>
+                        <div className="applications-pipeline-card-footer">
+                          <span>{row.screeningStatus === "completed" && row.score != null ? formatScore(row.score) : "Not scored"}</span>
+                          <button type="button" onClick={() => navigate(`/applications/${row.id}/review`)} aria-label={`Open review for ${row.candidateName}`}>Open</button>
+                        </div>
+                      </article>
+                    ))}
+                  </section>
+                );
+              })}
+            </div>
+            <p className="muted-note">Board shows the current page of results ({applications.length} of {total}). Use Table view for full screening and decision detail.</p>
+          </>
+        )}
+        <Pagination total={total} pageSize={PAGE_SIZE} page={page} onPageChange={setPage} />
+      </> : <>
         <DataTable columns={columns} data={applications} onRowClick={(row) => navigate(`/applications/${row.id}/review`)} header={<div className="applications-table-heading"><div><span className="applications-table-heading-icon"><ClipboardList size={17} aria-hidden="true" /></span><span><strong>Application pipeline</strong><small>Candidate progress, screening, and decisions</small></span></div><span className="applications-table-count">Showing {applications.length} of {total}</span></div>} emptyLabel={total === 0 && filter === "all" && !search && !jobId && !source && !dateFrom && !dateTo && !processingStatus && !decisionStatus && !pipelineStage ? "No applications yet." : "No applications match these filters."} emptyAction={total === 0 && filter === "all" && !search && !jobId && !source && !dateFrom && !dateTo && !processingStatus && !decisionStatus && !pipelineStage ? <button type="button" className="btn btn-secondary btn-small" onClick={() => navigate("/candidates/screen")}>Start screening</button> : <button type="button" className="btn btn-secondary btn-small" onClick={resetFilters}>Reset filters</button>} />
         <Pagination total={total} pageSize={PAGE_SIZE} page={page} onPageChange={setPage} />
       </>}

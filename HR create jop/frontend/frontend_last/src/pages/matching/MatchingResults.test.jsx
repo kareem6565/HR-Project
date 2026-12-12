@@ -246,7 +246,7 @@ describe("MatchingResults UI-04: Job Scoping & Job Picker", () => {
     renderPage([ADVANCE_ROW, OTHER_JOB_ROW], ["/matching-results"]);
 
     // Clear Job Picker displayed
-    await screen.findByText("Select a Job to View Candidate Ranking");
+    await screen.findByRole("heading", { name: "Matching" });
     expect(screen.getByText("Backend Engineer")).toBeInTheDocument();
     expect(screen.getByText("Data Engineer")).toBeInTheDocument();
 

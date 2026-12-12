@@ -108,13 +108,21 @@ export default function InterviewFeedback() {
         <ArrowLeft size={17} /> Back to Interviews
       </button>
 
+      <header className="page-header">
+        <div>
+          <p className="page-eyebrow">HERA / Recruitment Workspace</p>
+          <h1>Interview feedback</h1>
+          <p className="page-subtitle">Structured, evidence-based feedback. Ratings inform the HR decision; they do not make it.</p>
+        </div>
+      </header>
+
       <div className="panel">
         <div className="panel-title">
           <div>
             <p className="eyebrow">INTERVIEW FEEDBACK</p>
-            <h3>
+            <h2>
               {interview.candidateName} — {interview.job}
-            </h3>
+            </h2>
           </div>
         </div>
         <p className="muted-note">

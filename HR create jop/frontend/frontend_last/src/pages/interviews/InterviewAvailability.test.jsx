@@ -37,7 +37,7 @@ describe("InterviewAvailability", () => {
   it("publishes a dated window with HR-selected interviewer, duration, and time zone", async () => {
     const user = userEvent.setup();
     render(<MemoryRouter><InterviewAvailability /></MemoryRouter>);
-    await screen.findByRole("heading", { name: "Manage interview availability" });
+    await screen.findByRole("heading", { name: "Interview availability" });
     const today = new Date();
     const target = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
     const accessibleDate = target.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });

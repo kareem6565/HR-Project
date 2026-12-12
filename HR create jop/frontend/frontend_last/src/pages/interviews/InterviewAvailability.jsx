@@ -189,11 +189,11 @@ export default function InterviewAvailability() {
       <div className="review-workspace-top">
         <Link className="back" to="/interviews"><ArrowLeft size={17} aria-hidden="true" /> Back to Interviews</Link>
       </div>
-      <header className="availability-heading">
+      <header className="page-header">
         <div>
-          <p className="eyebrow">INTERVIEW OPERATIONS</p>
-          <h1>Manage interview availability</h1>
-          <p>Only the dates and times you publish here can be offered to candidates.</p>
+          <p className="page-eyebrow">HERA / Recruitment Workspace</p>
+          <h1>Interview availability</h1>
+          <p className="page-subtitle">Only the dates and times you publish here can be offered to candidates.</p>
         </div>
         <span className="availability-truth-note"><CalendarDays size={16} aria-hidden="true" /> {googleStatus?.connected ? "Google Calendar connected" : "Calendar connection required in production"}</span>
       </header>

@@ -440,15 +440,13 @@ export default function MatchingResults() {
     <section>
       {!selectedJobId ? (
         <div className="job-picker-container">
-          <div className="section-head" style={{ marginBottom: 16 }}>
+          <header className="page-header">
             <div>
-              <p className="eyebrow">MATCHING RESULTS</p>
-              <h2>Select a Job to View Candidate Ranking</h2>
-              <p className="muted-note">
-                Candidate matching and rankings are scoped to one job. Choose a position to review candidates.
-              </p>
+              <p className="page-eyebrow">HERA / Recruitment Workspace</p>
+              <h1>Matching</h1>
+              <p className="page-subtitle">Select a job to view its candidate ranking. Matching is scoped to one job and its approved criteria.</p>
             </div>
-          </div>
+          </header>
 
           {!jobs.length ? (
             <EmptyState message="No jobs available. Create a job first to view candidate matches." illustration="/brand/illustrations/jobs.png" />
@@ -520,12 +518,12 @@ export default function MatchingResults() {
         </div>
       ) : (
         <>
-          <div className="section-head">
+          <header className="page-header">
             <div>
-              <p className="eyebrow">MATCHING RESULTS</p>
-              <h2>Candidate Ranking · {selectedJob?.title || "Job"}</h2>
-              <p className="muted-note">
-                Showing candidates ranked for {selectedJob?.title || "selected job"}.
+              <p className="page-eyebrow">HERA / Recruitment Workspace</p>
+              <h1>Matching · {selectedJob?.title || "Job"}</h1>
+              <p className="page-subtitle">
+                Candidates ranked by advisory match score for {selectedJob?.title || "the selected job"}. Open a review to see requirement-level evidence before deciding.
               </p>
             </div>
             <button
@@ -536,7 +534,7 @@ export default function MatchingResults() {
             >
               Change Job
             </button>
-          </div>
+          </header>
 
           <div className="matching-compare-toolbar" role="group" aria-label="Candidate comparison">
             <div>

@@ -49,6 +49,7 @@ export default function TalentPoolConsent() {
   return (
     <main className="consent-page">
       <section className="panel consent-card" aria-labelledby="consent-title">
+        <p className="consent-brand"><span className="public-job-mark" aria-hidden="true">HR</span><strong>HERA Careers</strong></p>
         <div className="consent-mark"><ShieldCheck size={24} aria-hidden="true" /></div>
         <p className="eyebrow">HERA TALENT POOL</p>
         <h1 id="consent-title">Your choice about future opportunities</h1>

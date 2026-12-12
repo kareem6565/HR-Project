@@ -274,11 +274,11 @@ export default function ScheduleInterview() {
 
   return (
     <section className="schedule-page">
-      <header className="schedule-page-heading">
+      <header className="page-header">
         <div>
-          <p className="eyebrow">INTERVIEW SCHEDULING</p>
-          <h2>Plan an interview</h2>
-          <p>Choose the people and time. HERA checks interviews already recorded in this workspace.</p>
+          <p className="page-eyebrow">HERA / Recruitment Workspace</p>
+          <h1>Schedule interview</h1>
+          <p className="page-subtitle">Choose a candidate, interviewer, and an available time slot. HERA checks interviews already recorded in this workspace.</p>
         </div>
         <div className="schedule-heading-actions">
           <Link className="btn btn-secondary" to="/interviews/availability">Manage candidate availability</Link>

@@ -22,6 +22,7 @@ vi.mock("../../services/applicationService", () => ({
 vi.mock("../../services/jobService", () => ({
   getJobs: vi.fn(),
   deleteJob: vi.fn(),
+  updateJob: vi.fn(),
 }));
 
 describe("UI-03: Route Titles from Single Map", () => {
@@ -56,7 +57,9 @@ describe("UI-03: Navbar Dead Control Removal", () => {
     render(
       <ThemeProvider>
         <AuthProvider>
-          <Navbar pathname="/dashboard" />
+          <MemoryRouter>
+            <Navbar pathname="/dashboard" />
+          </MemoryRouter>
         </AuthProvider>
       </ThemeProvider>
     );
@@ -104,8 +107,9 @@ describe("UI-03: Null Score Display", () => {
 
     await screen.findByText("Ada Lovelace");
 
-    // Null score is rendered as dash "—", Alan's score is "88%"
-    expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+    // Pipeline board (Phase 3 default) labels a null score "Not scored"
+    // instead of a dash or null%; Alan's score is "88%".
+    expect(screen.getByText("Not scored")).toBeInTheDocument();
     expect(screen.getByText("88%")).toBeInTheDocument();
     expect(screen.queryByText(/null%/i)).not.toBeInTheDocument();
   });
@@ -139,11 +143,12 @@ describe("UI-03: Job Delete Confirmation Modal and Inline Error State", () => {
 
     await screen.findByText("Platform Architect");
 
-    // Heading hierarchy: h2 for section head
-    expect(screen.getByRole("heading", { level: 2, name: /open positions/i })).toBeInTheDocument();
+    // Redesign Phase 2 page header
+    expect(screen.getByRole("heading", { level: 1, name: "Jobs" })).toBeInTheDocument();
 
-    // Click delete trash icon
-    await user.click(screen.getByRole("button", { name: `Delete ${mockJob.title}` }));
+    // Delete lives in the row action menu
+    await user.click(screen.getByRole("button", { name: `Actions for ${mockJob.title}` }));
+    await user.click(screen.getByRole("menuitem", { name: `Delete ${mockJob.title}` }));
 
     // Confirmation modal opens with dialog semantics
     expect(screen.getByRole("dialog")).toBeInTheDocument();
@@ -177,7 +182,8 @@ describe("UI-03: Job Delete Confirmation Modal and Inline Error State", () => {
     );
 
     await screen.findByText("Platform Architect");
-    await user.click(screen.getByRole("button", { name: `Delete ${mockJob.title}` }));
+    await user.click(screen.getByRole("button", { name: `Actions for ${mockJob.title}` }));
+    await user.click(screen.getByRole("menuitem", { name: `Delete ${mockJob.title}` }));
 
     await user.click(screen.getByRole("button", { name: "Delete Job" }));
 
@@ -210,7 +216,7 @@ describe("UI-03: Misleading Progress Chip Removal", () => {
       </MemoryRouter>
     );
 
-    await screen.findByText("Create Screening");
+    await screen.findByText("1. Select a job");
     expect(screen.queryByText("1 / 2")).not.toBeInTheDocument();
   });
 });

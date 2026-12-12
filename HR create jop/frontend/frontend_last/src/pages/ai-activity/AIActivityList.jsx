@@ -57,15 +57,16 @@ export default function AIActivityList() {
 
   return (
     <section>
-      <div className="section-head">
+      <header className="page-header">
         <div>
-          <p className="eyebrow">AI ACTIVITY</p>
-          <h2>Workflow observability — not an AI agent. These are execution traces.</h2>
+          <p className="page-eyebrow">HERA / Recruitment Workspace</p>
+          <h1>AI Activity</h1>
+          <p className="page-subtitle">Technical observability for AI-powered recruitment workflows. Not an agent console — these are execution traces.</p>
         </div>
-        <button className="btn btn-secondary" onClick={load}>
-          <RefreshCw size={16} /> Refresh
+        <button type="button" className="btn btn-secondary" onClick={load}>
+          <RefreshCw size={16} aria-hidden="true" /> Refresh
         </button>
-      </div>
+      </header>
 
       {stats && (
         <div className="stats-grid">
@@ -73,24 +74,28 @@ export default function AIActivityList() {
             <div className="stat-info">
               <span>Total Runs (24h)</span>
               <strong>{stats.totalRuns24h}</strong>
+              <span className="dashboard-stat-hint">Across configured AI workflows</span>
             </div>
           </div>
           <div className="stat-card">
             <div className="stat-info">
               <span>Successful</span>
               <strong style={{ color: "#12B76A" }}>{stats.successful}</strong>
+              <span className="dashboard-stat-hint">Completed executions</span>
             </div>
           </div>
           <div className="stat-card">
             <div className="stat-info">
               <span>Failed</span>
               <strong style={{ color: "#F04438" }}>{stats.failed}</strong>
+              <span className="dashboard-stat-hint">Requires inspection</span>
             </div>
           </div>
           <div className="stat-card">
             <div className="stat-info">
               <span>Avg Latency</span>
               <strong>{stats.avgLatency}</strong>
+              <span className="dashboard-stat-hint">Across completed calls</span>
             </div>
           </div>
         </div>

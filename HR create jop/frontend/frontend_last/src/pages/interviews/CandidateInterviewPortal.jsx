@@ -204,7 +204,7 @@ export default function CandidateInterviewPortal() {
     return (
       <main className="candidate-booking-shell">
         <section className="candidate-booking-card" aria-labelledby="candidate-booking-error">
-          <div className="candidate-booking-brand">HERA <span>Interview scheduling</span></div>
+          <div className="candidate-booking-brand"><span className="public-job-mark" aria-hidden="true">HR</span> HERA <span>Interview scheduling</span></div>
           <div className="candidate-booking-error-icon"><AlertCircle aria-hidden="true" /></div>
           <h1 id="candidate-booking-error">We couldn’t open this link</h1>
           <p role="alert">{error}</p>
@@ -218,7 +218,7 @@ export default function CandidateInterviewPortal() {
   return (
     <main className="candidate-booking-shell">
       <section className="candidate-booking-card" aria-labelledby="candidate-booking-title">
-        <div className="candidate-booking-brand">HERA <span>Interview scheduling</span></div>
+        <div className="candidate-booking-brand"><span className="public-job-mark" aria-hidden="true">HR</span> HERA <span>Interview scheduling</span></div>
         <div className="candidate-booking-heading">
           <div className="candidate-booking-icon"><CalendarDays aria-hidden="true" /></div>
           <div>

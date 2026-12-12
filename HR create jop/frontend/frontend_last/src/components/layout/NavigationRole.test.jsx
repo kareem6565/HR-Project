@@ -9,7 +9,7 @@ import ProtectedRoute from "../common/ProtectedRoute";
 import { AuthContext } from "../../context/AuthContext";
 import { ThemeProvider } from "../../context/ThemeContext";
 
-describe("HERA UI-09: Simplified MVP Navigation and Role-Aware Controls", () => {
+describe("HERA redesign Phase 1: grouped navigation and role-aware controls", () => {
   const renderSidebar = (role, initialEntries = ["/dashboard"]) => {
     const isAdmin = role === "admin" || role === "administrator";
     const isRecruiter = role === "recruiter";
@@ -36,23 +36,26 @@ describe("HERA UI-09: Simplified MVP Navigation and Role-Aware Controls", () => 
   };
 
   describe("Primary MVP Workflow Links", () => {
-    it("renders primary MVP navigation items (Jobs, Screening, Matching, Candidates, Applications)", () => {
+    it("renders the Workspace and Recruitment groups from the redesign", () => {
       renderSidebar("recruiter");
 
+      expect(screen.getByRole("group", { name: "Workspace" })).toBeInTheDocument();
+      expect(screen.getByRole("group", { name: "Recruitment" })).toBeInTheDocument();
+      expect(screen.getByRole("group", { name: "Insights" })).toBeInTheDocument();
       expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute("href", "/dashboard");
       expect(screen.getByRole("link", { name: "Jobs" })).toHaveAttribute("href", "/jobs");
-      expect(screen.getByRole("link", { name: "Screening" })).toHaveAttribute("href", "/candidates/screen");
-      expect(screen.getByRole("link", { name: "Matching Results" })).toHaveAttribute("href", "/matching-results");
       expect(screen.getByRole("link", { name: "Candidates" })).toHaveAttribute("href", "/candidates");
       expect(screen.getByRole("link", { name: "Applications" })).toHaveAttribute("href", "/applications");
-    });
-
-    it("renders grouped secondary operations (Interviews, Talent Pool, Analytics)", () => {
-      renderSidebar("recruiter");
-
+      expect(screen.getByRole("link", { name: "Screening" })).toHaveAttribute("href", "/candidates/screen");
       expect(screen.getByRole("link", { name: "Interviews" })).toHaveAttribute("href", "/interviews");
       expect(screen.getByRole("link", { name: "Talent Pool" })).toHaveAttribute("href", "/talent-pool");
+      expect(screen.getByRole("link", { name: "Sourcing" })).toHaveAttribute("href", "/sourcing");
       expect(screen.getByRole("link", { name: "Analytics" })).toHaveAttribute("href", "/analytics");
+    });
+
+    it("keeps Matching out of primary navigation (it lives in the Job Workspace)", () => {
+      renderSidebar("recruiter");
+      expect(screen.queryByRole("link", { name: /matching/i })).not.toBeInTheDocument();
     });
 
     it("does not render redundant /evaluations in sidebar navigation", () => {
@@ -87,11 +90,11 @@ describe("HERA UI-09: Simplified MVP Navigation and Role-Aware Controls", () => 
       expect(jobsLink.className).not.toContain("active");
     });
 
-    it("does not mark Applications active for a nested application review route", () => {
+    it("keeps Applications active for a nested application review route", () => {
       renderSidebar("recruiter", ["/applications/app-1/review"]);
 
-      expect(screen.getByRole("link", { name: "Applications" })).not.toHaveAttribute("aria-current", "page");
-      expect(screen.getByRole("link", { name: "Applications" }).className).not.toContain("active");
+      expect(screen.getByRole("link", { name: "Applications" })).toHaveAttribute("aria-current", "page");
+      expect(screen.getByRole("link", { name: "Applications" }).className).toContain("active");
     });
 
     it("marks Screening without also activating the Candidates destination", () => {
@@ -108,22 +111,24 @@ describe("HERA UI-09: Simplified MVP Navigation and Role-Aware Controls", () => 
   });
 
   describe("Role-based Navigation Visibility", () => {
-    it("shows Settings but not the technical AI Activity page in navigation for 'admin' role", () => {
+    it("shows AI Activity, Settings, and Billing in navigation for 'admin' role", () => {
       renderSidebar("admin");
+      expect(screen.getByRole("link", { name: "AI Activity" })).toHaveAttribute("href", "/ai-activity");
       expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
-      expect(screen.queryByRole("link", { name: "AI Activity" })).not.toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Billing" })).toHaveAttribute("href", "/billing");
     });
 
-    it("shows Settings but not the technical AI Activity page in navigation for 'administrator' role", () => {
+    it("shows AI Activity and Settings in navigation for 'administrator' role", () => {
       renderSidebar("administrator");
+      expect(screen.getByRole("link", { name: "AI Activity" })).toHaveAttribute("href", "/ai-activity");
       expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
-      expect(screen.queryByRole("link", { name: "AI Activity" })).not.toBeInTheDocument();
     });
 
-    it("hides administrator controls for 'recruiter' role", () => {
+    it("hides admin-only controls for 'recruiter' but keeps Billing (route allows recruiters)", () => {
       renderSidebar("recruiter");
       expect(screen.queryByRole("link", { name: /settings/i })).not.toBeInTheDocument();
       expect(screen.queryByRole("link", { name: /ai activity/i })).not.toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Billing" })).toHaveAttribute("href", "/billing");
     });
 
     it("hides administrator controls for unknown or missing role", () => {
@@ -236,14 +241,70 @@ describe("HERA UI-09: Simplified MVP Navigation and Role-Aware Controls", () => 
 
       expect(screen.getByLabelText("Signed in as Recruiter")).toBeInTheDocument();
       expect(screen.getByText("Recruiter")).toBeInTheDocument();
+      // Identity details live inside the account menu, not the topbar chip.
       expect(screen.queryByText("Sarah Recruiter")).not.toBeInTheDocument();
       expect(screen.queryByText("sarah@company.com")).not.toBeInTheDocument();
 
-      const logoutBtn = screen.getByRole("button", { name: /sign out/i });
+      await userEventSetup.click(screen.getByLabelText("Signed in as Recruiter"));
+      expect(screen.getByText("Sarah Recruiter")).toBeInTheDocument();
+      expect(screen.getByText("sarah@company.com")).toBeInTheDocument();
+
+      const logoutBtn = screen.getByRole("menuitem", { name: /sign out/i });
       expect(logoutBtn).toBeInTheDocument();
 
       await userEventSetup.click(logoutBtn);
       expect(mockLogout).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("Redesign shell: collapse and global search", () => {
+    it("renders a collapse toggle that reports its state", async () => {
+      const onToggleCollapse = vi.fn();
+      const authValues = {
+        status: "authenticated",
+        isAuthenticated: true,
+        roles: ["recruiter"],
+        user: { id: "u-1", email: "recruiter@company.com", role: "recruiter" },
+        logout: vi.fn(),
+      };
+      render(
+        <ThemeProvider>
+          <AuthContext.Provider value={authValues}>
+            <MemoryRouter initialEntries={["/dashboard"]}>
+              <Sidebar isCollapsed={false} onToggleCollapse={onToggleCollapse} />
+            </MemoryRouter>
+          </AuthContext.Provider>
+        </ThemeProvider>
+      );
+      const toggle = screen.getByRole("button", { name: /collapse sidebar/i });
+      expect(toggle).toHaveAttribute("aria-expanded", "true");
+      await userEvent.setup().click(toggle);
+      expect(onToggleCollapse).toHaveBeenCalledTimes(1);
+    });
+
+    it("routes topbar search to the existing Candidates search filter", async () => {
+      const authValues = {
+        status: "authenticated",
+        isAuthenticated: true,
+        roles: ["recruiter"],
+        user: { id: "u-1", email: "recruiter@company.com", role: "recruiter" },
+        logout: vi.fn(),
+      };
+      render(
+        <ThemeProvider>
+          <AuthContext.Provider value={authValues}>
+            <MemoryRouter initialEntries={["/dashboard"]}>
+              <Navbar pathname="/dashboard" />
+              <Routes>
+                <Route path="/candidates" element={<div>Candidates Directory</div>} />
+              </Routes>
+            </MemoryRouter>
+          </AuthContext.Provider>
+        </ThemeProvider>
+      );
+      const user = userEvent.setup();
+      await user.type(screen.getByLabelText("Search candidates"), "mariam{enter}");
+      expect(await screen.findByText("Candidates Directory")).toBeInTheDocument();
     });
   });
 });

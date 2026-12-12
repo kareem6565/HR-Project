@@ -1,15 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Dashboard from "./Dashboard";
-import {
-  getApplicationsByJob,
-  getDashboardStats,
-} from "../../services/dashboardService";
+import { AuthContext } from "../../context/AuthContext";
+import { getDashboardOverview } from "../../services/dashboardService";
 
 vi.mock("../../services/dashboardService", () => ({
-  getApplicationsByJob: vi.fn(),
-  getDashboardStats: vi.fn(),
+  getDashboardOverview: vi.fn(),
 }));
 
 afterEach(() => {
@@ -17,71 +14,182 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("Recruitment dashboard", () => {
-  it("shows live overview values and describes application status rather than a funnel", async () => {
-    getDashboardStats.mockResolvedValue({
-      candidatesWithApplications: 12,
+function overview(overrides = {}) {
+  return {
+    metrics: {
       activeJobs: 3,
       totalJobs: 5,
       applications: 16,
-      shortlisted: 4,
+      newApplications: 6,
+      pendingReviews: 3,
+      scheduledInterviews: 2,
       advancedApplications: 2,
-    });
-    getApplicationsByJob.mockResolvedValue([{ job: "Product Designer", applications: 8 }]);
+      candidatesWithApplications: 12,
+    },
+    funnel: [
+      { stage: "Applied", count: 4 },
+      { stage: "Screening", count: 5 },
+      { stage: "HR Review", count: 3 },
+      { stage: "Advanced", count: 2 },
+      { stage: "Hold", count: 1 },
+      { stage: "Rejected", count: 1 },
+    ],
+    applicationsByJob: [{ job: "Product Designer", applications: 8 }],
+    applicationDates: [new Date().toISOString()],
+    attention: {
+      pendingReviews: 3,
+      failedScreening: 1,
+      pendingFeedback: 1,
+      jobsNeedingProfileApproval: [{ id: "job-9", title: "Data Analyst" }],
+    },
+    upcomingInterviews: [
+      {
+        id: "int-1",
+        candidateName: "Mariam Hassan",
+        job: "Product Designer",
+        date: "2026-12-20",
+        time: "10:30 AM",
+        status: "Scheduled",
+      },
+    ],
+    interviewsAvailable: true,
+    recentApplications: [
+      {
+        id: "app-1",
+        candidateName: "Mariam Hassan",
+        job: "Product Designer",
+        status: "ready_for_review",
+        appliedAt: new Date().toISOString(),
+      },
+    ],
+    ...overrides,
+  };
+}
 
-    render(<MemoryRouter><Dashboard /></MemoryRouter>);
+function renderDashboard() {
+  return render(
+    <AuthContext.Provider
+      value={{ user: { full_name: "Sarah Recruiter", role: "recruiter" }, roles: ["recruiter"] }}
+    >
+      <MemoryRouter>
+        <Dashboard />
+      </MemoryRouter>
+    </AuthContext.Provider>,
+  );
+}
 
-    expect(await screen.findByText("A clearer view of your hiring activity")).toBeTruthy();
-    expect(screen.getByText("HERA · AI-ASSISTED, HR-LED")).toBeTruthy();
-    expect(screen.getByText("HERA · AI-ASSISTED, HR-LED").previousElementSibling.getAttribute("aria-hidden")).toBe("true");
-    expect(screen.getByText("Live workspace snapshot")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Create vacancy/i }).getAttribute("href")).toBe("/jobs/new");
-    const applicationLinks = screen.getAllByRole("link", { name: /Review applications/i });
-    expect(applicationLinks).toHaveLength(2);
-    expect(applicationLinks.every((link) => link.getAttribute("href") === "/applications")).toBe(true);
-    expect(screen.getByRole("link", { name: /Manage jobs/i }).getAttribute("href")).toBe("/jobs");
-    expect(screen.getByRole("img", { name: "Bar chart of applications for each job" })).toBeTruthy();
-    expect(screen.getByRole("table", { name: "Application counts by job" })).toBeTruthy();
-    expect(screen.getByRole("row", { name: "Product Designer 8" })).toBeTruthy();
-    expect(screen.getByText("Advanced applications")).toBeTruthy();
-    expect(screen.getByText("Candidates with applications")).toBeTruthy();
+describe("Recruitment dashboard (redesign Phase 2)", () => {
+  it("shows labeled metrics that link to the matching filtered views", async () => {
+    getDashboardOverview.mockResolvedValue(overview());
+    renderDashboard();
+
+    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeTruthy();
+    expect(screen.getByText(/Welcome back, Sarah/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Active jobs: 3/ })).toHaveAttribute(
+      "href",
+      "/jobs?status=active",
+    );
+    expect(screen.getByRole("link", { name: /Pending HR reviews: 3/ })).toHaveAttribute(
+      "href",
+      "/applications?status=ready_for_review",
+    );
+    expect(screen.getByText("Received in the last 7 days")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Create job/i })).toHaveAttribute("href", "/jobs/new");
+    expect(getDashboardOverview).toHaveBeenCalledOnce();
+  });
+
+  it("shows pipeline, attention items, upcoming interviews, and recent activity from real data", async () => {
+    getDashboardOverview.mockResolvedValue(overview());
+    renderDashboard();
+
+    expect(await screen.findByText("Hiring pipeline")).toBeTruthy();
+    expect(screen.getByText("HR Review")).toBeTruthy();
+    expect(screen.getByText(/3 applications waiting for HR review/)).toBeTruthy();
+    expect(screen.getByText(/1 screening failed/)).toBeTruthy();
+    expect(screen.getByText(/Job profile needs approval: Data Analyst/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Review profile" })).toHaveAttribute(
+      "href",
+      "/jobs/job-9",
+    );
+    expect(screen.getAllByText("Mariam Hassan").length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: "Open review" })).toHaveAttribute(
+      "href",
+      "/applications/app-1/review",
+    );
+    // No invented hiring outcome vocabulary.
     expect(screen.queryByText("Hired")).toBeNull();
-    expect(screen.queryByText("Application status")).toBeNull();
-    expect(screen.queryByText("Hiring funnel")).toBeNull();
-    expect(getDashboardStats).toHaveBeenCalledOnce();
   });
 
   it("shows a useful empty state when there are no applications", async () => {
-    getDashboardStats.mockResolvedValue({
-      candidatesWithApplications: 0,
-      activeJobs: 1,
-      totalJobs: 1,
-      applications: 0,
-      shortlisted: 0,
-      advancedApplications: 0,
-    });
-    getApplicationsByJob.mockResolvedValue([]);
+    getDashboardOverview.mockResolvedValue(
+      overview({
+        metrics: {
+          activeJobs: 1,
+          totalJobs: 1,
+          applications: 0,
+          newApplications: 0,
+          pendingReviews: 0,
+          scheduledInterviews: 0,
+          advancedApplications: 0,
+          candidatesWithApplications: 0,
+        },
+        funnel: [],
+        applicationsByJob: [],
+        applicationDates: [],
+        attention: {
+          pendingReviews: 0,
+          failedScreening: 0,
+          pendingFeedback: 0,
+          jobsNeedingProfileApproval: [],
+        },
+        upcomingInterviews: [],
+        recentApplications: [],
+      }),
+    );
+    renderDashboard();
 
-    render(<MemoryRouter><Dashboard /></MemoryRouter>);
-
-    expect(await screen.findByText("No applications yet")).toBeTruthy();
-    expect(screen.getByText(/their real application activity will appear here/i)).toBeTruthy();
+    expect(await screen.findByText(/No applications yet/)).toBeTruthy();
+    expect(screen.getByText(/Nothing is waiting on you/)).toBeTruthy();
+    expect(screen.getByText("No interviews are scheduled yet.")).toBeTruthy();
   });
 
-  it("shows next actions when the recruiter has no organization records", async () => {
-    getDashboardStats.mockResolvedValue({
-      candidatesWithApplications: 0,
-      activeJobs: 0,
-      totalJobs: 0,
-      applications: 0,
-      advancedApplications: 0,
-    });
-    getApplicationsByJob.mockResolvedValue([]);
-    render(<MemoryRouter><Dashboard /></MemoryRouter>);
+  it("shows next actions when the workspace has no records", async () => {
+    getDashboardOverview.mockResolvedValue(
+      overview({
+        metrics: {
+          activeJobs: 0,
+          totalJobs: 0,
+          applications: 0,
+          newApplications: 0,
+          pendingReviews: 0,
+          scheduledInterviews: 0,
+          advancedApplications: 0,
+          candidatesWithApplications: 0,
+        },
+        funnel: [],
+        applicationsByJob: [],
+        applicationDates: [],
+        attention: {
+          pendingReviews: 0,
+          failedScreening: 0,
+          pendingFeedback: 0,
+          jobsNeedingProfileApproval: [],
+        },
+        upcomingInterviews: [],
+        recentApplications: [],
+      }),
+    );
+    renderDashboard();
 
     expect(await screen.findByText("No recruitment records in this workspace yet")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Create a vacancy" }).getAttribute("href")).toBe("/jobs/new");
-    expect(screen.getByRole("link", { name: "Review candidates" }).getAttribute("href")).toBe("/candidates");
-    expect(screen.getByRole("link", { name: "Open applications" }).getAttribute("href")).toBe("/applications");
+    expect(screen.getByRole("link", { name: "Create a job" })).toHaveAttribute("href", "/jobs/new");
+    expect(screen.getByRole("link", { name: "Review candidates" })).toHaveAttribute(
+      "href",
+      "/candidates",
+    );
+    expect(screen.getByRole("link", { name: "Open applications" })).toHaveAttribute(
+      "href",
+      "/applications",
+    );
   });
 });

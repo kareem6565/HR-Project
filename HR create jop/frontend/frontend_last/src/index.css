@@ -1,20 +1,44 @@
-/* ===== HERA Brand & Theme Tokens (UI-00 Foundation) ===== */
+/* ===== HERA Brand & Theme Tokens (UI-00 Foundation, redesign Phase 1) =====
+   Palette refined to the approved visual reference (UI_UX.pdf):
+   forest green / warm canvas / soft sage / warm gold. Legacy token
+   names (--hera-teal etc.) are kept so existing components inherit the
+   refined values without a rename sweep. */
 :root {
   /* HERA Brand Palette */
-  --hera-teal: #1B3A3A;
-  --hera-teal-deep: #082A24;
-  --hera-teal-light: #EBF2F1;
-  --hera-teal-hover: #142D2D;
-  --hera-ink: #292C2A;
-  --hera-cream: #F5EFE2;
-  --hera-cream-subtle: #FAF7F2;
+  --hera-forest: #153D37;
+  --hera-canvas: #F5F2EA;
+  --hera-sage: #E5EDE7;
+  --hera-gold-soft: #E8DDAE;
+  --hera-teal: #153D37;
+  --hera-teal-deep: #0E2E29;
+  --hera-teal-light: #E5EDE7;
+  --hera-teal-hover: #0F2F2A;
+  --hera-ink: #22302B;
+  --hera-cream: #F5F2EA;
+  --hera-cream-subtle: #F5F2EA;
   --hera-surface: #FFFFFF;
-  --hera-gold: #E9D98A;
-  --hera-gold-hover: #DFCE76;
+  --hera-gold: #E8DDAE;
+  --hera-gold-hover: #DFCE9A;
   --hera-sky: #6FA8B8;
-  --hera-border: #E2E5E3;
-  --hera-muted: #66736F;
-  --hera-focus-ring: rgba(27, 58, 58, 0.25);
+  --hera-border: #DFE3DC;
+  --hera-muted: #62716A;
+  --hera-focus-ring: rgba(21, 61, 55, 0.28);
+
+  /* Redesign Phase 1: shell + component system tokens */
+  --shell-sidebar-width: 232px;
+  --shell-sidebar-collapsed-width: 76px;
+  --shell-topbar-height: 56px;
+  --shell-content-max: 1440px;
+  --shadow-card: 0 1px 2px rgba(14, 46, 41, 0.05), 0 8px 24px rgba(14, 46, 41, 0.05);
+  --shadow-popover: 0 12px 32px rgba(14, 46, 41, 0.16);
+  --radius-sm: 8px;
+  --radius-xl: 18px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
 
   /* Evidence & Decision Semantic Tokens */
   --evidence-supported: #067647;
@@ -35,12 +59,12 @@
   --color-border: var(--hera-border);
   --color-primary: var(--hera-teal);
   --color-primary-dark: var(--hera-teal-hover);
-  --sidebar-bg: #EAF1ED;
+  --sidebar-bg: #E7EEE9;
   --sidebar-text: var(--hera-teal-deep);
-  --sidebar-muted: #5D7169;
-  --sidebar-hover-bg: rgba(8, 42, 36, .055);
-  --sidebar-active-bg: #DCE9E2;
-  --sidebar-border: #D6E1DB;
+  --sidebar-muted: #54665E;
+  --sidebar-hover-bg: rgba(21, 61, 55, .06);
+  --sidebar-active-bg: #D8E5DC;
+  --sidebar-border: #D3DED5;
   --sidebar-active-accent: var(--hera-teal);
   --dashboard-hero-background: linear-gradient(112deg, #EDF4F0 0%, #E1ECE6 100%);
   --dashboard-hero-border: rgba(8, 42, 36, .12);
@@ -10561,3 +10585,868 @@ html[dir="rtl"] .main { margin-left: 0; margin-right: 240px; width: calc(100% - 
   color: #9b2c2c;
   font-size: 13px;
 }
+
+/* ===== Redesign Phase 1: application shell + shared components =====
+   Source: approved visual reference (UI_UX.pdf, Dec 2026) — sage
+   sidebar, warm canvas, white surfaces, compact topbar with breadcrumb
+   and search, grouped navigation. Overrides earlier shell rules;
+   page-level redesigns land in Phases 2-6. */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+body { background: var(--color-bg); }
+
+/* --- Sidebar --- */
+.sidebar {
+  width: var(--shell-sidebar-width);
+  padding: 18px 12px 14px;
+  transition: width var(--motion-standard) var(--motion-ease);
+}
+.sidebar .brand { padding: 2px 8px 18px; gap: 10px; }
+.sidebar .brand strong { font-size: 16px; letter-spacing: .02em; line-height: 1.15; }
+.sidebar .brand span {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.sidebar nav { gap: 14px; }
+.nav-section-title {
+  font-size: 10px;
+  letter-spacing: .12em;
+  padding: 6px 10px 5px;
+}
+.nav-link {
+  min-height: 38px;
+  padding: 8px 10px;
+  gap: 10px;
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+  color: var(--sidebar-text);
+}
+.nav-link svg { flex: 0 0 auto; opacity: .75; }
+.nav-link:hover { background: var(--sidebar-hover-bg); }
+.nav-link.active {
+  background: var(--sidebar-active-bg);
+  font-weight: 700;
+  box-shadow: none;
+}
+.nav-link.active svg { opacity: 1; }
+
+.sidebar-bottom {
+  border-top: 1px solid var(--sidebar-border);
+  padding-top: 10px;
+  display: grid;
+  gap: 6px;
+}
+.sidebar-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  min-width: 0;
+}
+.sidebar-user-avatar {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--hera-gold-soft);
+  color: var(--hera-teal-deep);
+  font-size: 11px;
+  font-weight: 800;
+}
+.sidebar-user-copy { display: grid; min-width: 0; line-height: 1.25; }
+.sidebar-user-copy strong {
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sidebar-user-copy span { font-size: 11px; color: var(--sidebar-muted); }
+.sidebar-collapse-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--sidebar-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
+}
+.sidebar-collapse-toggle:hover { background: var(--sidebar-hover-bg); color: var(--sidebar-text); }
+.sidebar .powered { padding: 2px 10px 0; font-size: 10.5px; }
+
+/* Collapsed rail (desktop toggle; tablet already rails via media query) */
+.app-shell.sidebar-collapsed .sidebar { width: var(--shell-sidebar-collapsed-width); padding-inline: 10px; }
+.app-shell.sidebar-collapsed .main {
+  margin-left: var(--shell-sidebar-collapsed-width);
+  width: calc(100% - var(--shell-sidebar-collapsed-width));
+}
+html[dir="rtl"] .app-shell.sidebar-collapsed .main {
+  margin-left: 0;
+  margin-right: var(--shell-sidebar-collapsed-width);
+}
+.sidebar.is-collapsed .brand-copy,
+.sidebar.is-collapsed .nav-link-label,
+.sidebar.is-collapsed .nav-section-title,
+.sidebar.is-collapsed .sidebar-user-copy,
+.sidebar.is-collapsed .powered { display: none; }
+.sidebar.is-collapsed .brand { justify-content: center; padding-inline: 0; }
+.sidebar.is-collapsed .nav-link,
+.sidebar.is-collapsed .sidebar-collapse-toggle,
+.sidebar.is-collapsed .sidebar-user { justify-content: center; padding-inline: 0; }
+
+/* --- Main column + topbar --- */
+.main {
+  margin-left: var(--shell-sidebar-width);
+  width: calc(100% - var(--shell-sidebar-width));
+  transition: margin var(--motion-standard) var(--motion-ease), width var(--motion-standard) var(--motion-ease);
+}
+html[dir="rtl"] .main {
+  margin-left: 0;
+  margin-right: var(--shell-sidebar-width);
+  width: calc(100% - var(--shell-sidebar-width));
+}
+.page-content {
+  max-width: var(--shell-content-max);
+  margin-inline: auto;
+  padding: 26px 32px 56px;
+}
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  height: var(--shell-topbar-height);
+  min-height: var(--shell-topbar-height);
+  gap: 16px;
+  padding: 0 32px;
+  background: color-mix(in srgb, var(--color-bg) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+}
+.topbar-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.topbar-breadcrumb a { color: var(--color-muted); text-decoration: none; }
+.topbar-breadcrumb a:hover { color: var(--color-text); }
+.topbar-breadcrumb [aria-current="page"] { color: var(--color-text); font-weight: 650; }
+.top-actions { gap: 10px; margin-inline-start: auto; }
+.topbar-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(300px, 32vw);
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-muted);
+}
+.topbar-search:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: var(--focus-ring);
+}
+.topbar-search input {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+.theme-toggle { min-height: 38px; border-radius: 10px; font-size: 12.5px; }
+.user-profile-chip {
+  min-height: 38px;
+  padding: 3px 10px 3px 4px;
+  border-radius: 10px;
+  font: inherit;
+  cursor: pointer;
+}
+.user-profile-avatar {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--hera-sage);
+  color: var(--hera-teal-deep);
+  font-size: 11px;
+  font-weight: 800;
+}
+.account-menu { position: relative; }
+.account-menu-dropdown {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 8px);
+  z-index: 40;
+  width: 240px;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-popover);
+  display: grid;
+  gap: 2px;
+}
+.account-menu-identity {
+  display: grid;
+  gap: 1px;
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+.account-menu-identity strong { font-size: 13.5px; color: var(--color-text); }
+.account-menu-dropdown a,
+.account-menu-dropdown button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13.5px;
+  text-decoration: none;
+  cursor: pointer;
+  text-align: left;
+}
+.account-menu-dropdown a:hover,
+.account-menu-dropdown button:hover { background: var(--color-surface-alt); }
+
+/* --- Shared component polish (tokens applied app-wide) --- */
+.panel,
+.stat-card {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+.btn { border-radius: 10px; min-height: 40px; }
+.btn-secondary {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+}
+.btn-secondary:hover { background: var(--color-surface-alt); }
+input,
+textarea,
+select {
+  border-color: var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--color-primary);
+  box-shadow: var(--focus-ring);
+  outline: none;
+}
+th {
+  background: var(--color-surface-alt);
+  font-size: 10.5px;
+  letter-spacing: .07em;
+}
+.badge { border-radius: 999px; }
+
+/* Page header pattern for Phases 2-6 (eyebrow / title / subtitle / action) */
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.page-header .page-eyebrow {
+  margin: 0 0 4px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.page-header h1,
+.page-header h2 { margin: 0; font-size: 26px; line-height: 1.15; letter-spacing: -.01em; }
+.page-header .page-subtitle { margin: 6px 0 0; color: var(--color-muted); font-size: 13.5px; }
+
+/* --- Responsive shell --- */
+@media (max-width: 1100px) {
+  .page-content { padding-inline: 24px; }
+  .topbar { padding-inline: 24px; }
+}
+@media (max-width: 950px) {
+  /* Tablet rail: labels hidden by the earlier rule; keep footer tidy. */
+  .sidebar .sidebar-user-copy,
+  .sidebar .sidebar-collapse-toggle .nav-link-label { display: none; }
+  .sidebar .sidebar-user,
+  .sidebar .sidebar-collapse-toggle { justify-content: center; padding-inline: 0; }
+  .app-shell.sidebar-collapsed .main,
+  html[dir="rtl"] .app-shell.sidebar-collapsed .main { margin-inline-start: 76px; }
+  .topbar-search { width: min(220px, 30vw); }
+}
+@media (max-width: 760px) {
+  .topbar-search { display: none; }
+}
+@media (max-width: 600px) {
+  /* Phone drawer shows full labels again, even if desktop was collapsed. */
+  .sidebar.is-collapsed .brand-copy,
+  .sidebar.is-collapsed .nav-link-label,
+  .sidebar.is-collapsed .nav-section-title,
+  .sidebar.is-collapsed .sidebar-user-copy,
+  .sidebar.is-collapsed .powered { display: initial; }
+  .sidebar.is-collapsed .sidebar-user-copy { display: grid; }
+  .sidebar.is-collapsed .brand { justify-content: flex-start; }
+  .sidebar.is-collapsed .nav-link,
+  .sidebar.is-collapsed .sidebar-user { justify-content: flex-start; padding-inline: 10px; }
+  .sidebar .sidebar-collapse-toggle { display: none; }
+  .app-shell.sidebar-collapsed .main,
+  html[dir="rtl"] .app-shell.sidebar-collapsed .main {
+    margin: 0;
+    width: 100%;
+  }
+  .topbar { height: auto; min-height: 60px; padding: 10px 16px; }
+  .page-content { padding: 20px 16px 40px; }
+  .topbar-breadcrumb { font-size: 12.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar, .main { transition-duration: .01ms !important; }
+}
+
+/* ===== Redesign Phase 2: Dashboard ===== */
+.dashboard-header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dashboard-range select { width: auto; margin: 0; min-height: 40px; padding: 8px 32px 8px 12px; font-size: 13px; }
+.dashboard-stats { margin-bottom: 18px; }
+.stat-card-link { text-decoration: none; color: inherit; transition: border-color var(--motion-fast) ease, transform var(--motion-fast) ease; }
+.stat-card-link:hover { border-color: var(--color-primary); transform: translateY(-1px); }
+.dashboard-stat-hint { display: block; margin-top: 2px; font-size: 11.5px; color: var(--color-muted); }
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 18px;
+  margin-bottom: 18px;
+}
+.dashboard-panel { padding: 20px 22px; }
+.dashboard-panel-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.dashboard-panel-heading h2 { margin: 0; font-size: 16px; }
+.dashboard-panel-heading p { margin: 4px 0 0; font-size: 12.5px; color: var(--color-muted); }
+.dashboard-panel-heading a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--color-primary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.dashboard-panel-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 18px;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.dashboard-funnel { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.dashboard-funnel li {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+.dashboard-funnel-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--color-surface-alt);
+  overflow: hidden;
+}
+.dashboard-funnel-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--hera-teal), #2c6b5e);
+}
+.dashboard-by-job { margin-top: 18px; border-top: 1px solid var(--color-border); padding-top: 14px; }
+.dashboard-by-job h3 { margin: 0 0 10px; font-size: 13px; }
+.dashboard-by-job ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 13px; }
+.dashboard-by-job li { display: flex; justify-content: space-between; gap: 12px; }
+.dashboard-attention,
+.dashboard-upcoming,
+.dashboard-recent { list-style: none; margin: 0; padding: 0; display: grid; }
+.dashboard-attention li,
+.dashboard-recent li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 2px;
+  border-top: 1px solid var(--color-border);
+  font-size: 13px;
+}
+.dashboard-attention li:first-child,
+.dashboard-recent li:first-child { border-top: 0; }
+.dashboard-attention-text { flex: 1; min-width: 0; }
+.dashboard-attention-owner { color: var(--color-muted); font-size: 12px; white-space: nowrap; }
+.dashboard-attention-action,
+.dashboard-recent li > a {
+  padding: 5px 11px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--hera-sage);
+  color: var(--hera-teal-deep);
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.dashboard-upcoming li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 2px;
+  border-top: 1px solid var(--color-border);
+}
+.dashboard-upcoming li:first-child { border-top: 0; }
+.dashboard-upcoming-avatar {
+  width: 34px; height: 34px; flex: 0 0 34px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--hera-sage);
+  color: var(--hera-teal-deep);
+  font-weight: 800; font-size: 13px;
+}
+.dashboard-upcoming-copy { flex: 1; min-width: 0; display: grid; line-height: 1.35; }
+.dashboard-upcoming-copy strong { font-size: 13.5px; }
+.dashboard-upcoming-copy span { font-size: 12px; color: var(--color-muted); }
+.dashboard-recent-copy { flex: 1; min-width: 0; display: grid; line-height: 1.35; }
+.dashboard-recent-copy span { font-size: 12px; color: var(--color-muted); }
+.dashboard-recent-status {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  font-size: 11.5px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+@media (max-width: 1100px) {
+  .dashboard-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .dashboard-attention-owner { display: none; }
+  .dashboard-recent-status { display: none; }
+  .dashboard-panel { padding: 16px; }
+}
+
+/* ===== Redesign Phase 2: Jobs list ===== */
+.jobs-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+}
+.jobs-status-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.jobs-status-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 7px 13px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.jobs-status-tabs button span {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--color-surface-alt);
+  font-size: 11px;
+}
+.jobs-status-tabs button:hover { color: var(--color-text); }
+.jobs-status-tabs button.is-active {
+  background: var(--hera-teal);
+  color: #fff;
+}
+.jobs-status-tabs button.is-active span { background: rgba(255, 255, 255, .18); }
+.jobs-toolbar-controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.jobs-toolbar-controls select { width: auto; margin: 0; min-height: 38px; font-size: 13px; }
+.jobs-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-muted);
+}
+.jobs-search:focus-within { border-color: var(--color-primary); box-shadow: var(--focus-ring); }
+.jobs-search input {
+  width: min(260px, 52vw);
+  margin: 0; padding: 0; border: 0;
+  background: transparent; color: var(--color-text);
+  font: inherit; font-size: 13px; outline: none; box-shadow: none;
+}
+.jobs-title-cell small,
+.jobs-cell-sub { display: block; font-size: 11.5px; color: var(--color-muted); font-weight: 400; }
+.jobs-title-icon {
+  width: 32px; height: 32px; flex: 0 0 32px;
+  display: grid; place-items: center;
+  border-radius: 9px;
+  background: var(--hera-sage);
+  color: var(--hera-teal-deep);
+  font-size: 13px; font-weight: 800;
+}
+.jobs-row-menu { position: relative; display: inline-block; }
+.jobs-row-menu-dropdown {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  width: 190px;
+  padding: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-popover);
+  display: grid;
+  gap: 2px;
+}
+.jobs-row-menu-dropdown button {
+  display: flex; align-items: center; gap: 9px;
+  min-height: 36px; padding: 7px 10px;
+  border: 0; border-radius: var(--radius-sm);
+  background: transparent; color: var(--color-text);
+  font: inherit; font-size: 13px; text-align: left; cursor: pointer;
+}
+.jobs-row-menu-dropdown button:hover { background: var(--color-surface-alt); }
+.jobs-row-menu-dropdown button.is-danger { color: var(--color-danger, #b42318); }
+.jobs-table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-top: 1px solid var(--color-border);
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+.jobs-empty-panel { display: grid; justify-items: center; gap: 14px; padding: 28px; text-align: center; }
+
+/* ===== Redesign Phase 2: job form steps + job workspace tabs ===== */
+.job-steps { margin: 18px 0 6px; }
+.job-steps ol {
+  list-style: none;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+}
+.job-steps a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px 7px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.job-steps a:hover { border-color: var(--color-primary); }
+.job-steps a span {
+  width: 22px; height: 22px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--hera-teal);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.job-steps p { margin: 10px 2px 0; font-size: 12.5px; color: var(--color-muted); line-height: 1.55; }
+.job-form-section-title {
+  margin: 22px 0 4px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+  font-size: 15px;
+}
+.job-review-summary {
+  margin-top: 22px;
+  padding: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-alt);
+}
+.job-review-summary h3 { margin: 0 0 12px; font-size: 15px; }
+.job-review-summary dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px 20px;
+  margin: 0 0 10px;
+}
+.job-review-summary dt { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--color-muted); }
+.job-review-summary dd { margin: 3px 0 0; font-size: 13.5px; overflow-wrap: anywhere; }
+
+.job-workspace-tabs {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin: 18px 0;
+  padding: 5px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  width: fit-content;
+  max-width: 100%;
+}
+.job-workspace-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 7px 15px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.job-workspace-tabs button span {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--hera-gold-soft);
+  color: var(--hera-teal-deep);
+  font-size: 11px;
+  font-weight: 700;
+}
+.job-workspace-tabs button:hover { color: var(--color-text); }
+.job-workspace-tabs button.is-active { background: var(--hera-teal); color: #fff; }
+.job-workspace-panel { padding: 20px 22px; }
+.job-workspace-panel .job-details-section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+/* ===== Redesign Phase 3: candidates, screening, applications, review ===== */
+.candidates-stats { margin-bottom: 16px; }
+.candidates-toolbar { padding: 12px 16px; margin-bottom: 16px; }
+.candidate-profile-tabs { margin-bottom: 16px; }
+.candidate-profile-tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 7px 15px;
+  border-radius: 999px;
+  color: var(--color-muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.candidate-profile-tabs a:hover { color: var(--color-text); background: var(--color-surface-alt); }
+.applications-view-tabs { margin: 16px 0; }
+.applications-pipeline {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(180px, 1fr));
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 10px;
+}
+.applications-pipeline-column {
+  background: color-mix(in srgb, var(--color-surface) 55%, transparent);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 12px;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-height: 180px;
+}
+.applications-pipeline-column header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px;
+}
+.applications-pipeline-column h3 { margin: 0; font-size: 13px; }
+.applications-pipeline-column header span {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  font-size: 11px;
+  font-weight: 700;
+}
+.applications-pipeline-empty { margin: 18px 0; text-align: center; color: var(--color-muted); font-size: 12.5px; }
+.applications-pipeline-card {
+  display: grid;
+  gap: 3px;
+  padding: 13px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  font-size: 13px;
+}
+.applications-pipeline-card strong { font-size: 13.5px; }
+.applications-pipeline-job { color: var(--color-muted); font-size: 12px; }
+.applications-pipeline-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-weight: 700;
+}
+.applications-pipeline-card-footer button {
+  padding: 5px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--hera-sage);
+  color: var(--hera-teal-deep);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.evidence-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  align-items: center;
+  margin: 0 0 14px;
+  padding: 11px 14px;
+  border: 1px solid var(--hera-gold);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--hera-gold-soft) 45%, var(--color-surface));
+  font-size: 12.5px;
+}
+.evidence-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.evidence-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.evidence-dot.is-matched { background: #2c7a5b; }
+.evidence-dot.is-partial { background: #c99a2e; }
+.evidence-dot.is-missing { background: #b42318; }
+.evidence-legend-note { color: var(--color-muted); }
+.review-quick-actions {
+  position: sticky;
+  bottom: 14px;
+  z-index: 12;
+  box-shadow: var(--shadow-popover);
+}
+@media (max-width: 1100px) {
+  .applications-pipeline { grid-template-columns: repeat(7, 210px); }
+}
+
+/* ===== Redesign Phase 4: interviews ===== */
+.interview-workspace-links { display: flex; gap: 8px; flex-wrap: wrap; }
+.interview-workspace-links button {
+  min-height: 38px;
+  padding: 8px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.interview-workspace-links button:hover { border-color: var(--color-primary); }
+.interview-heading-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+/* ===== Redesign Phase 5: external candidate pages ===== */
+.public-job-eyebrow {
+  margin: 0 0 6px;
+  color: var(--color-muted);
+  font-size: 11.5px;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.public-application-subtitle { color: var(--color-muted); margin: 4px 0 14px; }
+.consent-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 18px;
+  color: var(--hera-teal-deep);
+}
+.candidate-booking-brand { display: flex; align-items: center; gap: 10px; }
+.public-job-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--hera-forest);
+  color: var(--hera-gold);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  flex: none;
+}
+
+/* ===== Redesign Phase 6: analytics + admin ===== */
+.sourcing-page-header { grid-column: 1 / -1; margin-bottom: 0; }
+.analytics-heading .analytics-kicker { margin: 2px 0 6px; }

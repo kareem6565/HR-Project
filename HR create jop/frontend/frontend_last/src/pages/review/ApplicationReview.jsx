@@ -445,6 +445,14 @@ export default function ApplicationReview() {
         </div>
       )}
 
+      <header className="page-header">
+        <div>
+          <p className="page-eyebrow">HERA / Recruitment Workspace</p>
+          <h1>Application review</h1>
+          <p className="page-subtitle">Review the candidate's evidence and make a clear, auditable human decision.</p>
+        </div>
+      </header>
+
       <div className="review-summary-shell application-review-overview">
       <header className="review-workspace-heading" aria-labelledby="review-candidate-name">
         <div className="review-workspace-identity">
@@ -457,7 +465,7 @@ export default function ApplicationReview() {
           </div>
           <div>
             <p className="eyebrow">APPLICATION REVIEW</p>
-            <h1 id="review-candidate-name" dir="auto">{candidate?.name || "Candidate"}</h1>
+            <h2 id="review-candidate-name" dir="auto">{candidate?.name || "Candidate"}</h2>
             <p className="review-role-line">
               Applied for <strong dir="auto">{job?.title || "Role not available"}</strong>
             </p>
@@ -814,6 +822,13 @@ export default function ApplicationReview() {
               : "AI Generated"}
           </span>
         </div>
+
+        <p className="evidence-legend">
+          <span><i className="evidence-dot is-matched" aria-hidden="true" /> Evidence found</span>
+          <span><i className="evidence-dot is-partial" aria-hidden="true" /> Partial evidence</span>
+          <span><i className="evidence-dot is-missing" aria-hidden="true" /> No evidence in CV</span>
+          <span className="evidence-legend-note">Missing evidence does not prove the candidate lacks the skill. The score is advisory; HR decides.</span>
+        </p>
 
         {(aiMode === "rules" || evaluation?.provenance?.ai_mode === "rules") && (
           <p className="rules-only-notice" role="status">

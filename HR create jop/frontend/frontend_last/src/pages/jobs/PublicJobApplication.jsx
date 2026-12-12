@@ -105,11 +105,12 @@ export default function PublicJobApplication() {
   if (!job) return <main className="public-job-page"><section className="public-job-card"><h1>Application unavailable</h1><p role="alert">{error}</p><Link to={`/careers/${encodeURIComponent(publicId)}`}>Back to job details</Link></section></main>;
 
   return <main className="public-job-page" dir="auto">
-    <header className="public-job-brand"><span className="public-job-mark">H</span><strong>HERA Careers</strong></header>
+    <header className="public-job-brand"><span className="public-job-mark" aria-hidden="true">HR</span><strong>HERA Careers</strong></header>
     <article className="public-job-card public-application-card">
       <Link className="public-application-back" to={`/careers/${encodeURIComponent(publicId)}`}>← Back to job details</Link>
-      <p className="public-job-company">{job.organization_name}</p>
-      <h1>{job.title}</h1>
+      <p className="public-job-eyebrow">Application form</p>
+      <h1>Apply for {job.title}</h1>
+      <p className="public-application-subtitle">Share your details and resume to be considered for this role at {job.organization_name}.</p>
       {job.description && <p className="public-application-summary">{job.description.slice(0, 360)}{job.description.length > 360 ? "…" : ""}</p>}
       {!job.accepting_applications ? <div className="public-job-closed" role="status">Applications are no longer being accepted for this job.</div>
           : confirmation ? <section className="public-application-success" role="status"><h2>Application received</h2><p>Your application has been received. HERA has queued your CV for processing.</p><p>Reference: <strong>{confirmation}</strong></p></section>
@@ -128,6 +129,6 @@ export default function PublicJobApplication() {
               <button className="public-application-submit" type="submit" disabled={submitting || (config.turnstile_required && (!turnstileSiteKey || !config.turnstile_server_configured || !turnstileToken))}>{submitting ? "Submitting…" : "Submit application"}</button>
             </form>}
     </article>
-    <footer className="public-job-footer">Powered by HERA</footer>
+    <footer className="public-job-footer">Your information is handled according to the organization’s privacy notice. · Powered by HERA</footer>
   </main>;
 }

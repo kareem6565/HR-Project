@@ -15,16 +15,16 @@ describe("HERA UI-00: Design Tokens and Visual Foundation", () => {
     const cssContent = fs.readFileSync(cssPath, "utf-8");
 
     // Palette tokens
-    expect(cssContent).toContain("--hera-teal: #1B3A3A");
-    expect(cssContent).toContain("--hera-teal-deep: #082A24");
-    expect(cssContent).toContain("--hera-teal-light: #EBF2F1");
-    expect(cssContent).toContain("--hera-cream: #F5EFE2");
-    expect(cssContent).toContain("--hera-cream-subtle: #FAF7F2");
+    expect(cssContent).toContain("--hera-teal: #153D37");
+    expect(cssContent).toContain("--hera-teal-deep: #0E2E29");
+    expect(cssContent).toContain("--hera-teal-light: #E5EDE7");
+    expect(cssContent).toContain("--hera-cream: #F5F2EA");
+    expect(cssContent).toContain("--hera-cream-subtle: #F5F2EA");
     expect(cssContent).toContain("--hera-surface: #FFFFFF");
-    expect(cssContent).toContain("--hera-gold: #E9D98A");
+    expect(cssContent).toContain("--hera-gold: #E8DDAE");
     expect(cssContent).toContain("--hera-sky: #6FA8B8");
-    expect(cssContent).toContain("--hera-border: #E2E5E3");
-    expect(cssContent).toContain("--hera-muted: #66736F");
+    expect(cssContent).toContain("--hera-border: #DFE3DC");
+    expect(cssContent).toContain("--hera-muted: #62716A");
 
     // Evidence & Decision tokens
     expect(cssContent).toContain("--evidence-supported: #067647");
@@ -34,7 +34,9 @@ describe("HERA UI-00: Design Tokens and Visual Foundation", () => {
 
     // Theme aliases
     expect(cssContent).toContain("--color-primary: var(--hera-teal)");
-    expect(cssContent).toContain("--sidebar-bg: var(--hera-teal-deep)");
+    expect(cssContent).toContain("--hera-forest: #153D37");
+    expect(cssContent).toContain("--hera-sage: #E5EDE7");
+    expect(cssContent).toContain("--sidebar-bg: #E7EEE9");
   });
 
   it("Badge renders teal tone for Interview and Hired statuses", () => {

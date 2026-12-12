@@ -1,13 +1,13 @@
-import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
-  BriefcaseBusiness,
-  CheckCircle2,
-  Clock3,
+  Ban,
   Eye,
-  MapPin,
+  MoreHorizontal,
   Pencil,
   Plus,
+  Rocket,
+  Search,
   Trash2,
   UsersRound,
 } from "lucide-react";
@@ -16,7 +16,30 @@ import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
 import ErrorState from "../../components/common/ErrorState";
 import Modal from "../../components/common/Modal";
-import { getJobs, deleteJob } from "../../services/jobService";
+import Pagination from "../../components/common/Pagination";
+import { getJobs, deleteJob, updateJob } from "../../services/jobService";
+
+// Redesign Phase 2 jobs workspace. Search, status tabs, department
+// filter, sorting, and pagination operate on the existing GET /jobs
+// response (the backend list endpoint takes no filter parameters), so
+// nothing here invents an API. Row actions reuse the existing update
+// and delete endpoints; delete stays a deliberate confirmation.
+
+const PAGE_SIZE = 10;
+const STATUS_TABS = [
+  { value: "all", label: "All" },
+  { value: "active", label: "Active" },
+  { value: "draft", label: "Draft" },
+  { value: "closed", label: "Closed" },
+];
+
+function formatDate(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+}
 
 export default function JobsList() {
   const [jobs, setJobs] = useState([]);
@@ -25,7 +48,20 @@ export default function JobsList() {
   const [jobToDelete, setJobToDelete] = useState(null);
   const [deleteError, setDeleteError] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [actionError, setActionError] = useState("");
+  const [openMenuId, setOpenMenuId] = useState(null);
+  const menuRef = useRef(null);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  const [search, setSearch] = useState("");
+  const [statusTab, setStatusTab] = useState(() => {
+    const fromUrl = searchParams.get("status");
+    return STATUS_TABS.some((tab) => tab.value === fromUrl) ? fromUrl : "all";
+  });
+  const [department, setDepartment] = useState("all");
+  const [sort, setSort] = useState("newest");
+  const [page, setPage] = useState(1);
 
   const load = () => {
     setLoading(true);
@@ -43,20 +79,80 @@ export default function JobsList() {
 
   useEffect(load, []);
 
-  const jobStats = jobs.reduce((stats, job) => {
-    const status = String(job.status || "").toLowerCase();
-    const applicants = Number(job.applicants);
-    stats.total += 1;
-    if (status === "active") stats.active += 1;
-    if (status === "draft") stats.drafts += 1;
-    if (Number.isFinite(applicants)) stats.applicants += applicants;
-    return stats;
-  }, { total: 0, active: 0, drafts: 0, applicants: 0 });
+  useEffect(() => {
+    if (!openMenuId) return undefined;
+    const onPointerDown = (event) => {
+      if (menuRef.current && !menuRef.current.contains(event.target)) setOpenMenuId(null);
+    };
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") setOpenMenuId(null);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [openMenuId]);
 
-  const requestDelete = (e, job) => {
-    e.stopPropagation();
-    setJobToDelete(job);
-    setDeleteError(null);
+  const departments = useMemo(
+    () => [...new Set(jobs.map((job) => job.department).filter(Boolean))].sort(),
+    [jobs],
+  );
+
+  const statusCounts = useMemo(() => {
+    const counts = { all: jobs.length, active: 0, draft: 0, closed: 0 };
+    for (const job of jobs) {
+      const status = String(job.status || "").toLowerCase();
+      if (status in counts) counts[status] += 1;
+    }
+    return counts;
+  }, [jobs]);
+
+  const filtered = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    const rows = jobs.filter((job) => {
+      if (statusTab !== "all" && String(job.status || "").toLowerCase() !== statusTab) return false;
+      if (department !== "all" && job.department !== department) return false;
+      if (
+        term &&
+        ![job.title, job.department, job.location]
+          .filter(Boolean)
+          .some((value) => value.toLowerCase().includes(term))
+      ) {
+        return false;
+      }
+      return true;
+    });
+    const sorted = [...rows];
+    if (sort === "title") sorted.sort((a, b) => a.title.localeCompare(b.title));
+    else if (sort === "applicants") sorted.sort((a, b) => (b.applicants || 0) - (a.applicants || 0));
+    else sorted.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    return sorted;
+  }, [jobs, search, statusTab, department, sort]);
+
+  const pageRows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const hasFilters = search.trim() || statusTab !== "all" || department !== "all";
+
+  const resetPage = (apply) => (event) => {
+    apply(event);
+    setPage(1);
+  };
+
+  const changeStatus = async (job) => {
+    setOpenMenuId(null);
+    setActionError("");
+    const next = job.status === "active" ? "closed" : "active";
+    try {
+      const updated = await updateJob(job.id, { status: next });
+      setJobs((current) =>
+        current.map((row) => (row.id === job.id ? { ...row, ...updated } : row)),
+      );
+    } catch (err) {
+      setActionError(
+        err?.response?.data?.detail || "Vacancy status could not be updated. Please try again.",
+      );
+    }
   };
 
   const confirmDelete = async () => {
@@ -79,46 +175,129 @@ export default function JobsList() {
 
   return (
     <section className="jobs-page" aria-label="Jobs">
-      <div className="section-head jobs-section-head">
+      <header className="page-header">
         <div>
-          <p className="eyebrow jobs-page-eyebrow"><BriefcaseBusiness size={14} aria-hidden="true" /> JOBS</p>
-          <h2>Open positions</h2>
-          <p className="jobs-page-description">Manage your roles and keep track of applicant activity.</p>
+          <p className="page-eyebrow">HERA / Recruitment Workspace</p>
+          <h1>Jobs</h1>
+          <p className="page-subtitle">
+            Create, approve, publish, and manage recruitment roles.
+          </p>
         </div>
-        <button className="primary jobs-new-button" onClick={() => navigate("/jobs/new")}>
-          <Plus size={18} /> New Job
+        <button type="button" className="btn btn-primary" onClick={() => navigate("/jobs/new")}>
+          <Plus size={16} aria-hidden="true" /> Create job
         </button>
+      </header>
+
+      {actionError && (
+        <p className="form-error" role="alert">
+          {actionError}
+        </p>
+      )}
+
+      <div className="jobs-toolbar panel">
+        <div className="jobs-status-tabs" role="tablist" aria-label="Filter jobs by status">
+          {STATUS_TABS.map((tab) => (
+            <button
+              key={tab.value}
+              type="button"
+              role="tab"
+              aria-selected={statusTab === tab.value}
+              className={statusTab === tab.value ? "is-active" : ""}
+              onClick={resetPage(() => setStatusTab(tab.value))}
+            >
+              {tab.label} <span>{statusCounts[tab.value]}</span>
+            </button>
+          ))}
+        </div>
+        <div className="jobs-toolbar-controls">
+          <label className="jobs-search">
+            <Search size={15} aria-hidden="true" />
+            <span className="visually-hidden">Search jobs</span>
+            <input
+              type="search"
+              value={search}
+              onChange={resetPage((event) => setSearch(event.target.value))}
+              placeholder="Search jobs, departments, locations…"
+              aria-label="Search jobs"
+            />
+          </label>
+          <label>
+            <span className="visually-hidden">Department</span>
+            <select
+              value={department}
+              onChange={resetPage((event) => setDepartment(event.target.value))}
+              aria-label="Filter by department"
+            >
+              <option value="all">All departments</option>
+              {departments.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span className="visually-hidden">Sort jobs</span>
+            <select
+              value={sort}
+              onChange={(event) => setSort(event.target.value)}
+              aria-label="Sort jobs"
+            >
+              <option value="newest">Newest first</option>
+              <option value="title">Title A–Z</option>
+              <option value="applicants">Most applicants</option>
+            </select>
+          </label>
+        </div>
       </div>
 
-      <div className="jobs-content-grid">
-        <div className="jobs-list-column">
-          {!jobs.length ? (
-            <div className="panel jobs-empty-panel"><EmptyState message="No jobs posted yet." illustration="/brand/illustrations/jobs.png" /></div>
-          ) : (
-            <div className="panel table-panel jobs-table-panel">
-              <div className="jobs-table-heading">
-                <div>
-                  <h3><BriefcaseBusiness size={17} aria-hidden="true" /> Job listings</h3>
-                  <span>{jobStats.total} {jobStats.total === 1 ? "role" : "roles"} in your workspace</span>
-                </div>
-                <span className="jobs-list-count" aria-label={`${jobStats.total} jobs`}>{jobStats.total}</span>
-              </div>
-              <div className="table-wrap">
-                <table className="jobs-table">
+      {!jobs.length ? (
+        <div className="panel jobs-empty-panel">
+          <EmptyState
+            message="No jobs yet. Create your first role to start building the hiring pipeline."
+            illustration="/brand/illustrations/jobs.png"
+          />
+          <button type="button" className="btn btn-primary" onClick={() => navigate("/jobs/new")}>
+            <Plus size={16} aria-hidden="true" /> Create job
+          </button>
+        </div>
+      ) : !filtered.length ? (
+        <div className="panel jobs-empty-panel">
+          <EmptyState message="No jobs match the current search and filters." />
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => {
+              setSearch("");
+              setStatusTab("all");
+              setDepartment("all");
+              setPage(1);
+            }}
+          >
+            Clear filters
+          </button>
+        </div>
+      ) : (
+        <div className="panel table-panel jobs-table-panel">
+          <div className="table-wrap">
+            <table className="jobs-table">
               <thead>
                 <tr>
-                  <th scope="col"><span className="jobs-column-heading"><BriefcaseBusiness size={14} aria-hidden="true" /> Job Title</span></th>
+                  <th scope="col">Job</th>
                   <th scope="col">Department</th>
-                  <th scope="col"><span className="jobs-column-heading"><MapPin size={14} aria-hidden="true" /> Location</span></th>
+                  <th scope="col">Location</th>
                   <th scope="col">Type</th>
-                  <th scope="col">Experience</th>
-                  <th scope="col"><span className="jobs-column-heading"><UsersRound size={14} aria-hidden="true" /> Applicants</span></th>
+                  <th scope="col">Applicants</th>
                   <th scope="col">Status</th>
-                  <th scope="col"><span className="sr-only">Actions</span></th>
+                  <th scope="col">Publication</th>
+                  <th scope="col">Created</th>
+                  <th scope="col">
+                    <span className="sr-only">Actions</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                {jobs.map((job) => (
+                {pageRows.map((job) => (
                   <tr
                     key={job.id}
                     className="clickable"
@@ -126,112 +305,119 @@ export default function JobsList() {
                     role="link"
                     aria-label={`View job ${job.title}`}
                     onClick={() => navigate(`/jobs/${job.id}`)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
                         navigate(`/jobs/${job.id}`);
                       }
                     }}
                   >
                     <td>
                       <div className="jobs-title-cell">
-                        <span className="jobs-title-icon"><BriefcaseBusiness size={15} aria-hidden="true" /></span>
-                        <strong>{job.title}</strong>
+                        <span className="jobs-title-icon" aria-hidden="true">
+                          {(job.title || "?").slice(0, 1).toUpperCase()}
+                        </span>
+                        <span>
+                          <strong>{job.title}</strong>
+                          {job.experience ? <small>{job.experience}</small> : null}
+                        </span>
                       </div>
                     </td>
-                    <td>{job.department}</td>
-                    <td>{job.location}</td>
-                    <td>{job.type}</td>
-                    <td>{job.experience}</td>
-                    <td><span className="jobs-applicant-total"><UsersRound size={14} aria-hidden="true" /> {job.applicants}</span></td>
+                    <td>{job.department || "—"}</td>
+                    <td>{job.location || "—"}</td>
+                    <td>
+                      {job.type || "—"}
+                      {job.workMode ? <small className="jobs-cell-sub">{job.workMode}</small> : null}
+                    </td>
+                    <td>
+                      <span className="jobs-applicant-total">
+                        <UsersRound size={14} aria-hidden="true" /> {job.applicants ?? 0}
+                      </span>
+                    </td>
                     <td>
                       <Badge status={job.status} />
                     </td>
                     <td>
-                      <div className="row-actions">
+                      <span className={`pill public-status public-status-${job.publicationStatus || "unpublished"}`}>
+                        {job.publicationStatus || "unpublished"}
+                      </span>
+                    </td>
+                    <td>{formatDate(job.createdAt)}</td>
+                    <td>
+                      <div
+                        className="jobs-row-menu"
+                        ref={openMenuId === job.id ? menuRef : null}
+                        onClick={(event) => event.stopPropagation()}
+                        onKeyDown={(event) => event.stopPropagation()}
+                      >
                         <button
                           type="button"
-                          title="View"
-                          aria-label={`View ${job.title}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            navigate(`/jobs/${job.id}`);
-                          }}
+                          className="icon-btn"
+                          aria-haspopup="menu"
+                          aria-expanded={openMenuId === job.id}
+                          aria-label={`Actions for ${job.title}`}
+                          onClick={() => setOpenMenuId(openMenuId === job.id ? null : job.id)}
                         >
-                          <Eye size={16} aria-hidden="true" />
+                          <MoreHorizontal size={17} aria-hidden="true" />
                         </button>
-                        <button
-                          type="button"
-                          title="Edit"
-                          aria-label={`Edit ${job.title}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            navigate(`/jobs/${job.id}/edit`);
-                          }}
-                        >
-                          <Pencil size={16} aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          title="Delete"
-                          aria-label={`Delete ${job.title}`}
-                          className="danger"
-                          disabled={deleting && jobToDelete?.id === job.id}
-                          onClick={(e) => requestDelete(e, job)}
-                        >
-                          <Trash2 size={16} aria-hidden="true" />
-                        </button>
+                        {openMenuId === job.id && (
+                          <div className="jobs-row-menu-dropdown" role="menu">
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => navigate(`/jobs/${job.id}`)}
+                            >
+                              <Eye size={15} aria-hidden="true" /> View job
+                            </button>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => navigate(`/jobs/${job.id}/edit`)}
+                            >
+                              <Pencil size={15} aria-hidden="true" /> Edit job
+                            </button>
+                            <button type="button" role="menuitem" onClick={() => changeStatus(job)}>
+                              {job.status === "active" ? (
+                                <>
+                                  <Ban size={15} aria-hidden="true" /> Close job
+                                </>
+                              ) : (
+                                <>
+                                  <Rocket size={15} aria-hidden="true" /> Activate job
+                                </>
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="is-danger"
+                              aria-label={`Delete ${job.title}`}
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                setJobToDelete(job);
+                                setDeleteError(null);
+                              }}
+                            >
+                              <Trash2 size={15} aria-hidden="true" /> Delete job
+                            </button>
+                          </div>
+                        )}
                       </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
-                </table>
-              </div>
-            </div>
-          )}
+            </table>
+          </div>
+          <div className="jobs-table-footer">
+            <span>
+              Showing {pageRows.length} of {filtered.length} job{filtered.length === 1 ? "" : "s"}
+              {hasFilters ? " (filtered)" : ""}
+            </span>
+            <Pagination total={filtered.length} pageSize={PAGE_SIZE} page={page} onPageChange={setPage} />
+          </div>
         </div>
-
-        <aside className="panel jobs-overview" aria-labelledby="jobs-overview-title">
-          <div className="jobs-overview-heading">
-            <span className="jobs-overview-icon"><BriefcaseBusiness size={18} aria-hidden="true" /></span>
-            <div>
-              <h3 id="jobs-overview-title">Hiring at a glance</h3>
-              <p>Live totals from your job list</p>
-            </div>
-          </div>
-          <div className="jobs-overview-stats">
-            <div className="jobs-overview-stat">
-              <span className="jobs-overview-stat-icon jobs-stat-teal"><BriefcaseBusiness size={16} aria-hidden="true" /></span>
-              <span><small>Total jobs</small><strong>{jobStats.total}</strong></span>
-            </div>
-            <div className="jobs-overview-stat">
-              <span className="jobs-overview-stat-icon jobs-stat-green"><CheckCircle2 size={16} aria-hidden="true" /></span>
-              <span><small>Active</small><strong>{jobStats.active}</strong></span>
-            </div>
-            <div className="jobs-overview-stat">
-              <span className="jobs-overview-stat-icon jobs-stat-gold"><Clock3 size={16} aria-hidden="true" /></span>
-              <span><small>Drafts</small><strong>{jobStats.drafts}</strong></span>
-            </div>
-            <div className="jobs-overview-stat">
-              <span className="jobs-overview-stat-icon jobs-stat-blue"><UsersRound size={16} aria-hidden="true" /></span>
-              <span><small>Applicants</small><strong>{jobStats.applicants}</strong></span>
-            </div>
-          </div>
-          <div className="jobs-overview-footer">
-            <p>{jobStats.applicants ? "Applications are ready for review." : "Add a role to start building your hiring pipeline."}</p>
-            {jobStats.applicants > 0 ? (
-              <button type="button" className="secondary jobs-review-link" onClick={() => navigate("/applications")}>
-                <UsersRound size={15} aria-hidden="true" /> Review applicants
-              </button>
-            ) : (
-              <button type="button" className="secondary jobs-review-link" onClick={() => navigate("/jobs/new")}>
-                <Plus size={15} aria-hidden="true" /> Create a job
-              </button>
-            )}
-          </div>
-        </aside>
-      </div>
+      )}
 
       <Modal
         open={!!jobToDelete}
@@ -244,7 +430,8 @@ export default function JobsList() {
         title={`Delete Job: ${jobToDelete?.title || ""}`}
       >
         <p>
-          Are you sure you want to delete <strong>{jobToDelete?.title}</strong>? This action cannot be undone.
+          Are you sure you want to delete <strong>{jobToDelete?.title}</strong>? This action cannot
+          be undone.
         </p>
         {deleteError && (
           <p className="form-error" role="alert" style={{ marginTop: 12 }}>
@@ -263,12 +450,7 @@ export default function JobsList() {
           >
             Cancel
           </button>
-          <button
-            type="button"
-            className="btn btn-danger"
-            onClick={confirmDelete}
-            disabled={deleting}
-          >
+          <button type="button" className="btn btn-danger" onClick={confirmDelete} disabled={deleting}>
             {deleting ? "Deleting…" : "Delete Job"}
           </button>
         </div>

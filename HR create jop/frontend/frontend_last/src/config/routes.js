@@ -21,10 +21,13 @@ export const ROUTE_TITLE_RULES = [
 
   { pattern: /^\/talent-pool$/, title: "Talent Pool" },
   { pattern: /^\/matching-results$/, title: "Matching Results" },
+  { pattern: /^\/sourcing$/, title: "Candidate Sourcing" },
   { pattern: /^\/analytics$/, title: "Analytics" },
   { pattern: /^\/settings$/, title: "AI Settings" },
+  { pattern: /^\/billing$/, title: "Billing" },
 
   { pattern: /^\/interviews\/schedule$/, title: "Schedule Interview" },
+  { pattern: /^\/interviews\/availability$/, title: "Interview Availability" },
   { pattern: /^\/interviews\/[^/]+\/feedback$/, title: "Interview Feedback" },
   { pattern: /^\/interviews$/, title: "Interviews" },
 

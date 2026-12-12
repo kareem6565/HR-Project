@@ -60,7 +60,7 @@ describe("ScheduleInterview", () => {
   it("groups the form into clear steps and summarizes the appointment", async () => {
     renderPage();
 
-    expect(await screen.findByRole("heading", { name: "Plan an interview" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Schedule interview" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Interview details" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Choose a date and time" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Appointment summary" })).toBeInTheDocument();

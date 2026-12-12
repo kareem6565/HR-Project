@@ -15,9 +15,28 @@ function takeWorkspaceEntryMotion(pathname) {
   }
 }
 
+const SIDEBAR_COLLAPSED_KEY = "hera-sidebar-collapsed";
+
+function initialSidebarCollapsed() {
+  try {
+    return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
 export default function MainLayout() {
   const { pathname } = useLocation();
   const [isNavigationOpen, setIsNavigationOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(initialSidebarCollapsed);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(isSidebarCollapsed));
+    } catch {
+      // Collapse still applies for this session when storage is unavailable.
+    }
+  }, [isSidebarCollapsed]);
   const [workspaceEntryMotion, setWorkspaceEntryMotion] = useState(() => takeWorkspaceEntryMotion(pathname));
 
   useEffect(() => {
@@ -43,7 +62,7 @@ export default function MainLayout() {
   const isSchedulingPage = pathname === "/interviews/schedule";
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${isSidebarCollapsed ? " sidebar-collapsed" : ""}`}>
       <a href="#main-content" className="skip-to-content">
         Skip to main content
       </a>
@@ -54,7 +73,11 @@ export default function MainLayout() {
         tabIndex={isNavigationOpen ? 0 : -1}
         onClick={() => setIsNavigationOpen(false)}
       />
-      <Sidebar isOpen={isNavigationOpen} />
+      <Sidebar
+        isOpen={isNavigationOpen}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
+      />
       <div className="main">
         <Navbar
           pathname={pathname}

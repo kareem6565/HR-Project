@@ -235,12 +235,46 @@ export default function ScreenCandidates() {
 
   return (
     <>
+      <header className="page-header">
+        <div>
+          <p className="page-eyebrow">HERA / Recruitment Workspace</p>
+          <h1>Screening</h1>
+          <p className="page-subtitle">Upload resumes and run evidence-based screening against an approved role.</p>
+        </div>
+      </header>
+
+      <section className="stats-grid candidates-stats" aria-label="Screening summary">
+        <div className="stat-card dashboard-stat-card">
+          <div className="stat-info dashboard-stat-info">
+            <span className="dashboard-stat-label">Files selected</span>
+            <strong className="dashboard-stat-value">{files.length}</strong>
+            <span className="dashboard-stat-hint">
+              {uploadConfig ? `of ${uploadConfig.max_batch_files} maximum` : "Loading upload limits…"}
+            </span>
+          </div>
+        </div>
+        <div className="stat-card dashboard-stat-card">
+          <div className="stat-info dashboard-stat-info">
+            <span className="dashboard-stat-label">Supported formats</span>
+            <strong className="dashboard-stat-value">PDF / DOCX</strong>
+            <span className="dashboard-stat-hint">Image scans and ZIP where enabled</span>
+          </div>
+        </div>
+        <div className="stat-card dashboard-stat-card">
+          <div className="stat-info dashboard-stat-info">
+            <span className="dashboard-stat-label">Recent batches</span>
+            <strong className="dashboard-stat-value">{jobId ? recentBatches.length : "—"}</strong>
+            <span className="dashboard-stat-hint">{jobId ? "For the selected job" : "Select a job to see batches"}</span>
+          </div>
+        </div>
+      </section>
+
       <section className="content-grid screen-candidates-grid motion-rise" aria-label="Candidate screening setup">
         <div className="panel screen-setup-panel motion-card">
           <div className="panel-title">
             <div>
-              <p className="eyebrow">STEP 1 · JOB & CRITERIA</p>
-              <h3>Create Screening</h3>
+              <p className="eyebrow">STEP 1 OF 2</p>
+              <h3>1. Select a job</h3>
             </div>
           </div>
           <label>

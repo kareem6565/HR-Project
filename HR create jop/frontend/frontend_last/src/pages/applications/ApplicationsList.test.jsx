@@ -54,6 +54,9 @@ describe("Applications score formatting", () => {
     expect(screen.getByRole("group", { name: "Processing status" })).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "HR decision status" })).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Other status" })).toBeInTheDocument();
+    // Pipeline board is the default view; table detail is one tab away.
+    expect(await screen.findByRole("button", { name: "Open review for Ada Lovelace" })).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Table" }));
     expect(await screen.findByText("Must Review")).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "AI review" })).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "HR decision" })).toBeInTheDocument();

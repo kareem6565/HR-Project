@@ -36,7 +36,7 @@ describe("Analytics page", () => {
 
     render(<AnalyticsPage />);
 
-    expect(await screen.findByText("Hiring patterns and outcomes")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Analytics" })).toBeTruthy();
     expect(screen.getByText("HERA · AI-ASSISTED, HR-LED")).toBeTruthy();
     expect(screen.getByText("Applications created by week")).toBeTruthy();
     expect(screen.getByText("Current application status")).toBeTruthy();
@@ -52,7 +52,7 @@ describe("Analytics page", () => {
     getJobDistributionAnalytics.mockResolvedValue({ campaigns: [], sources: [] });
 
     render(<AnalyticsPage />);
-    await screen.findByText("Hiring patterns and outcomes");
+    await screen.findByRole("heading", { name: "Analytics" });
     fireEvent.click(screen.getByRole("button", { name: "Last 90 days" }));
 
     expect(await screen.findByText("Applications · last 90 days")).toBeTruthy();

@@ -136,15 +136,15 @@ export default function TalentPoolList() {
 
   return (
     <section className="talent-pool-page">
-      <div className="section-head">
+      <header className="page-header">
         <div>
-          <p className="eyebrow">TALENT POOL</p>
-          <h2>Previous applications to revisit</h2>
-          <p className="muted-note talent-pool-description">
-            Revisit candidates marked Hold or Advance on previous roles. Only candidates with current Talent Pool consent appear here.
+          <p className="page-eyebrow">HERA / Recruitment Workspace</p>
+          <h1>Talent Pool</h1>
+          <p className="page-subtitle talent-pool-description">
+            Previous applications to revisit — candidates marked Hold or Advance on previous roles. Only candidates with current Talent Pool consent appear here.
           </p>
         </div>
-      </div>
+      </header>
 
       <RankedCandidateList
         loading={loading}

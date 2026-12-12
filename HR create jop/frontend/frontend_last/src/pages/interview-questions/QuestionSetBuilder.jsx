@@ -278,12 +278,13 @@ export default function QuestionSetBuilder() {
         <ArrowLeft size={17} /> Back to {candidate?.name || "Application"}
       </button>
 
-      <div className="section-head">
+      <header className="page-header">
         <div>
-          <p className="eyebrow">INTERVIEW QUESTIONS</p>
-          <h2>
-            Questions — {candidate?.name || "Candidate"} · {job?.title || "Job"}
-          </h2>
+          <p className="page-eyebrow">HERA / Recruitment Workspace</p>
+          <h1>
+            Question set — {candidate?.name || "Candidate"} · {job?.title || "Job"}
+          </h1>
+          <p className="page-subtitle">AI drafts from approved requirements; HR edits and approves before use.</p>
         </div>
         <button className="primary" onClick={handleGenerate} disabled={generating}>
           {generating ? (
@@ -293,7 +294,7 @@ export default function QuestionSetBuilder() {
           )}
           {generating ? "Generating..." : "Generate Questions with AI"}
         </button>
-      </div>
+      </header>
 
       {notice && (
         <div className="success-message" style={{ marginBottom: 14 }}>
