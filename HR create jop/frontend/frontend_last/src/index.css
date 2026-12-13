@@ -12549,3 +12549,54 @@ tbody tr:hover { background: rgba(227,236,223,.45); }
 [dir="rtl"] .sidebar.is-collapsed .nav-link::after { transform: translateY(-50%) translateX(4px); }
 .sidebar.is-collapsed .nav-link:hover::after,
 .sidebar.is-collapsed .nav-link:focus-visible::after { opacity: 1; transform: translateY(-50%) translateX(0); }
+
+/* Living Intelligence Phase 4 — Interviews, Analytics, AI Activity, global states */
+/* Interviews: elegant scheduling */
+.schedule-hero {
+  background:
+    radial-gradient(600px 320px at 90% -30%, rgba(217,185,92,.26), transparent 60%),
+    linear-gradient(118deg, #f3ecd9, #e7ecd9 60%, #dfe9dc);
+}
+.interviews-page .page-header h1 { font-size: clamp(30px,3.6vw,42px); }
+.schedule-date-card, .schedule-time-slot { transition: transform var(--li-dur-fast) var(--li-ease), border-color var(--li-dur-fast) var(--li-ease), background var(--li-dur-fast) var(--li-ease); }
+.schedule-date-card:hover:not(:disabled), .schedule-time-slot:hover:not(:disabled) { transform: translateY(-1px); border-color: rgba(217,185,92,.7); }
+/* Analytics: editorial data viz */
+.analytics-hero {
+  background:
+    radial-gradient(680px 360px at 88% -25%, rgba(217,185,92,.30), transparent 60%),
+    radial-gradient(520px 400px at 4% 125%, rgba(64,140,110,.32), transparent 60%),
+    linear-gradient(118deg, #0b2923, #123a33 55%, #1a4f42);
+  border-color: rgba(217,185,92,.45); color: #f3ecd9;
+}
+.analytics-hero h1 { color: #fdf8ea; }
+.analytics-hero .page-subtitle, .analytics-hero p { color: rgba(243,236,217,.88) !important; }
+.analytics-hero .page-eyebrow { color: var(--li-gold-bright); }
+.analytics-hero::after { border-color: rgba(217,185,92,.6); box-shadow: 0 0 0 40px rgba(217,185,92,.09), 0 0 0 92px rgba(217,185,92,.055), 0 0 0 154px rgba(217,185,92,.03); }
+/* AI Activity: premium observability console */
+.ai-activity-page .page-header h1 { font-size: clamp(30px,3.6vw,42px); }
+.ai-activity-page .panel { border-radius: 18px; }
+.ai-run-card, .ai-activity-card { border: 1px solid var(--li-border); transition: border-color var(--li-dur) var(--li-ease), box-shadow var(--li-dur) var(--li-ease); }
+.ai-run-card:hover, .ai-activity-card:hover { border-color: rgba(217,185,92,.55); box-shadow: var(--li-shadow-sm); }
+/* Global states */
+.empty-state {
+  border: 1px dashed rgba(28,85,72,.3); border-radius: 18px;
+  background: linear-gradient(160deg, rgba(227,236,223,.45), rgba(251,244,220,.4));
+  padding: 34px 22px; text-align: center;
+}
+.empty-state h3, .empty-state h4 { font-family: var(--li-serif); }
+.error-state {
+  border: 1px solid rgba(178,74,58,.35); border-radius: 18px;
+  background: linear-gradient(160deg, rgba(250,235,230,.8), #fff);
+  padding: 28px 22px; text-align: center;
+}
+.skeleton, .skeleton-line, .skeleton-block {
+  border-radius: 10px;
+  background: linear-gradient(100deg, rgba(227,236,223,.7) 40%, rgba(251,244,220,.95) 50%, rgba(227,236,223,.7) 60%);
+  background-size: 200% 100%;
+  animation: li-shimmer 1.6s ease-in-out infinite;
+}
+@keyframes li-shimmer { from { background-position: 120% 0; } to { background-position: -80% 0; } }
+.loading-spinner, .spinner { color: var(--li-emerald); }
+.toast, .success-banner { border: 1px solid rgba(217,185,92,.55); border-radius: 14px; box-shadow: var(--li-shadow-md); }
+@media (prefers-reduced-motion: reduce) { .skeleton, .skeleton-line, .skeleton-block { animation: none; } }
+.analytics-hero label, .analytics-hero .analytics-period-label { color: rgba(243,236,217,.85) !important; }
