@@ -202,6 +202,14 @@ export default function JobsList() {
         </button>
       </motion.header>
 
+
+      <div className="jobs-metrics" aria-label="Job summary">
+        <div className="jobs-metric"><strong>{jobs.length}</strong><span>Total jobs</span></div>
+        <div className="jobs-metric"><strong>{statusCounts.active}</strong><span>Active jobs</span></div>
+        <div className="jobs-metric"><strong>{jobs.filter((j) => (j.publicationStatus || "unpublished") !== "published").length}</strong><span>Unpublished</span></div>
+        <div className="jobs-metric"><strong>{jobs.reduce((sum, j) => sum + (j.applicants || 0), 0)}</strong><span>Total applicants</span></div>
+      </div>
+
       {actionError && (
         <p className="form-error" role="alert">
           {actionError}
@@ -273,6 +281,11 @@ export default function JobsList() {
               <List size={16} aria-hidden="true" />
             </button>
           </span>
+          {hasFilters ? (
+            <button type="button" className="btn btn-secondary btn-small" onClick={() => { setSearch(""); setStatusTab("all"); setDepartment("all"); setPage(1); }}>
+              Clear filters
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -307,7 +320,7 @@ export default function JobsList() {
           {pageRows.map((job, i) => (
             <motion.article
               key={job.id}
-              className="panel jobs-card"
+              className={`panel jobs-card motif-${String(job.department || "general").toLowerCase().replace(/[^a-z]+/g, "-")}`}
               {...(reduceMotion ? {} : { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.5, delay: i * 0.06, ease: [0.22, 1, 0.36, 1] } })}
             >
               <div className="jobs-card-head">

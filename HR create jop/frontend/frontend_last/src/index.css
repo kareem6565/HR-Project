@@ -12649,3 +12649,26 @@ tbody tr:hover { background: rgba(227,236,223,.45); }
   .page-content { padding-inline: 16px; }
   .analytics-hero h1, .dashboard-hero h1 { font-size: clamp(28px, 8vw, 38px); }
 }
+
+/* Jobs Workspace */
+.jobs-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0; }
+.jobs-metric {
+  border: 1px solid var(--li-border); border-radius: 16px; padding: 16px 18px;
+  background: linear-gradient(180deg, var(--li-ivory), #fff); box-shadow: var(--li-shadow-sm);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.jobs-metric strong { font-family: var(--li-serif); font-size: 30px; color: var(--li-forest); font-variant-numeric: tabular-nums; }
+.jobs-metric span { color: var(--li-muted); font-size: 12.5px; letter-spacing: .04em; text-transform: uppercase; font-weight: 650; }
+.jobs-page td .job-title, .jobs-card h3, .jobs-table .job-name { font-family: var(--li-serif); }
+.jobs-card { position: relative; overflow: hidden; }
+.jobs-card::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 6px;
+  background: linear-gradient(90deg, var(--li-forest), var(--li-emerald), var(--li-gold));
+}
+.jobs-card.motif-analytics::before { background: repeating-linear-gradient(90deg, var(--li-gold) 0 14px, var(--li-emerald) 14px 28px); }
+.jobs-card.motif-design::before { background: linear-gradient(90deg, var(--li-gold-soft), var(--li-gold), var(--li-emerald)); }
+.jobs-card.motif-people::before { background: radial-gradient(circle at 12px 3px, var(--li-gold) 3px, transparent 4px), linear-gradient(90deg, var(--li-emerald), var(--li-forest)); background-size: 26px 6px, 100% 100%; }
+.jobs-card:hover { border-color: rgba(217,185,92,.65); }
+@media (max-width: 860px) { .jobs-metrics { grid-template-columns: repeat(2, 1fr); } }
+:root[data-theme="dark"] .jobs-metric { background: linear-gradient(180deg,#16302a,#12261f); }
+:root[data-theme="dark"] .jobs-metric strong { color: #fdf8ea; }
