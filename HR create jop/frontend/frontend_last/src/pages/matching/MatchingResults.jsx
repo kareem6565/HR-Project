@@ -464,7 +464,7 @@ export default function MatchingResults() {
                 return (
                   <div
                     key={job.id}
-                    className="panel job-picker-card clickable"
+                    className={`panel job-picker-card matching-job-card clickable motif-${String(job.department||"general").toLowerCase().replace(/[^a-z]+/g,"-")}`}
                     tabIndex={0}
                     role="button"
                     aria-label={`Select ${job.title} to view rankings`}
@@ -491,9 +491,9 @@ export default function MatchingResults() {
                           {job.department || "General"}
                         </span>
                       </div>
-                      <h3 style={{ margin: "0 0 6px 0", fontSize: 17 }}>{job.title}</h3>
+                      <h3 className="matching-job-title">{job.title}</h3>
                       <p className="muted-note" style={{ fontSize: 13, margin: 0 }}>
-                        {job.location || "Remote"} · {job.type || "Full-time"}
+                        {[job.location, job.workMode, job.type, job.experience].filter(Boolean).join(" · ")}
                       </p>
                     </div>
 
@@ -507,8 +507,8 @@ export default function MatchingResults() {
                         justifyContent: "space-between",
                       }}
                     >
-                      <span className="chip neutral">{count} candidate{count === 1 ? "" : "s"}</span>
-                      <span className="btn btn-secondary btn-small">View Ranking &rarr;</span>
+                      <span className="chip neutral">{count} ranked candidate{count === 1 ? "" : "s"}</span>{job.status ? <span className="chip">{job.status}</span> : null}
+                      <span className="btn btn-secondary btn-small">Explore Candidate Rankings &rarr;</span>
                     </div>
                   </div>
                 );

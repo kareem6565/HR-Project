@@ -12600,3 +12600,40 @@ tbody tr:hover { background: rgba(227,236,223,.45); }
 .toast, .success-banner { border: 1px solid rgba(217,185,92,.55); border-radius: 14px; box-shadow: var(--li-shadow-md); }
 @media (prefers-reduced-motion: reduce) { .skeleton, .skeleton-line, .skeleton-block { animation: none; } }
 .analytics-hero label, .analytics-hero .analytics-period-label { color: rgba(243,236,217,.85) !important; }
+
+/* Matching Workspace — Job Intelligence Cards */
+.jobs-picker-grid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)) !important; gap: 20px !important; }
+.matching-job-card {
+  position: relative; overflow: hidden; border-radius: 22px !important;
+  border: 1px solid var(--li-border) !important; padding: 0 !important;
+  background: linear-gradient(180deg, var(--li-ivory), #fff);
+  box-shadow: var(--li-shadow-sm);
+  transition: transform var(--li-dur) var(--li-ease), box-shadow var(--li-dur) var(--li-ease), border-color var(--li-dur) var(--li-ease);
+}
+.matching-job-card > div { padding-inline: 22px; }
+.matching-job-card > div:first-child { padding-top: 20px; }
+.matching-job-card > div:last-child { padding-bottom: 20px; }
+.matching-job-card::before {
+  content: ""; display: block; height: 92px;
+  background:
+    radial-gradient(220px 120px at 88% -30%, rgba(217,185,92,.45), transparent 62%),
+    radial-gradient(180px 140px at 6% 130%, rgba(64,140,110,.4), transparent 60%),
+    linear-gradient(118deg, #0e2f2a, #1c5548);
+  border-bottom: 1px solid rgba(217,185,92,.5);
+  transition: transform var(--li-dur-slow) var(--li-ease);
+}
+.matching-job-card::after {
+  content: ""; position: absolute; top: -52px; inset-inline-end: -34px; width: 150px; aspect-ratio: 1;
+  border-radius: 50%; border: 1px solid rgba(217,185,92,.65);
+  box-shadow: 0 0 0 22px rgba(217,185,92,.10), 0 0 0 52px rgba(217,185,92,.06);
+  pointer-events: none; transition: transform var(--li-dur-slow) var(--li-ease);
+}
+.matching-job-card.motif-analytics::before { background: repeating-linear-gradient(90deg, rgba(217,185,92,.16) 0 1px, transparent 1px 26px), linear-gradient(118deg,#0e2f2a,#24584a); }
+.matching-job-card.motif-design::before { background: radial-gradient(200px 130px at 80% 0%, rgba(232,221,174,.55), transparent 60%), linear-gradient(130deg,#123a33,#2c6b57); }
+.matching-job-card.motif-people::before { background: radial-gradient(90px 90px at 82% 20%, rgba(217,185,92,.4), transparent 65%), radial-gradient(70px 70px at 64% 70%, rgba(227,236,223,.35), transparent 65%), linear-gradient(118deg,#0e2f2a,#1c5548); }
+.matching-job-card:hover { transform: translateY(-3px); box-shadow: var(--li-shadow-md); border-color: rgba(217,185,92,.65) !important; }
+.matching-job-card:hover::after { transform: scale(1.06); }
+.matching-job-card:active { transform: scale(.99); }
+.matching-job-title { font-family: var(--li-serif); font-size: 23px; line-height: 1.15; margin: 10px 0 6px; color: var(--li-forest); }
+.matching-job-card .btn { background: linear-gradient(135deg, var(--li-emerald), var(--li-forest)); color: #fdf8ea; border: none; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .matching-job-card:hover, .matching-job-card:hover::after { transform: none; } }
