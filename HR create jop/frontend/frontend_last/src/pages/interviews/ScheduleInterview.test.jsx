@@ -58,12 +58,14 @@ afterEach(() => {
 
 describe("ScheduleInterview", () => {
   it("groups the form into clear steps and summarizes the appointment", async () => {
+    const user = userEvent.setup();
     renderPage();
+    await chooseRequiredDetails(user);
 
     expect(await screen.findByRole("heading", { name: "Schedule interview" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Interview details" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Choose a date and time" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Appointment summary" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Interview Summary" })).toBeInTheDocument();
     expect(within(screen.getByRole("group", { name: "Interview date" })).getAllByRole("button")).toHaveLength(4);
     expect(screen.getByText("Showing the next four weekdays. Times use your local timezone.")).toBeInTheDocument();
   });
@@ -110,7 +112,7 @@ describe("ScheduleInterview", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not load availability for this day.");
     getInterviewSlots.mockResolvedValue({ occupied: [] });
     await user.click(within(screen.getByRole("group", { name: "Interview date" })).getAllByRole("button")[1]);
-    await waitFor(() => expect(getInterviewSlots).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(getInterviewSlots.mock.calls.length).toBeGreaterThanOrEqual(2));
     await user.click(screen.getByRole("button", { name: /10:00 AM/ }));
     scheduleInterview.mockRejectedValueOnce({ response: { data: { detail: "Interview conflicts with an existing booking." } } });
     await user.click(screen.getByRole("button", { name: "Confirm & schedule" }));

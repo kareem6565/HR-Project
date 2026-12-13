@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { CalendarClock, Clock3, CheckCircle2, AlertCircle, ArrowLeft } from "lucide-react";
+import { BriefcaseBusiness, CalendarCheck2, CalendarClock, CalendarDays, Clock3, CheckCircle2, AlertCircle, ArrowLeft, ClipboardCheck, Info, User, UserRound } from "lucide-react";
+import { motion } from "motion/react";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import ErrorState from "../../components/common/ErrorState";
 import {
@@ -79,6 +80,8 @@ export default function ScheduleInterview() {
   const [questionSets, setQuestionSets] = useState([]);
   const [questionSetId, setQuestionSetId] = useState(presetQuestionSetId || "");
   const [duration, setDuration] = useState("60");
+  const [candidateSearch, setCandidateSearch] = useState("");
+  const [slotsReload, setSlotsReload] = useState(0);
 
   const [occupied, setOccupied] = useState([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
@@ -155,7 +158,7 @@ export default function ScheduleInterview() {
     return () => {
       active = false;
     };
-  }, [selectedDate, interviewer]);
+  }, [selectedDate, interviewer, slotsReload]);
 
   const selectedCandidate = useMemo(
     () => candidates.find((c) => String(c.id) === String(candidateId)),
@@ -208,6 +211,16 @@ export default function ScheduleInterview() {
 
     setSubmitting(true);
     try {
+      const fresh = await getInterviewSlots(selectedDate, interviewer);
+      const start = toMinutes(selectedTime);
+      const end = start + Number(duration);
+      const conflict = (fresh.occupied || []).some((slot) => start < slot.endMinutes && slot.startMinutes < end);
+      if (conflict) {
+        setOccupied(fresh.occupied || []);
+        setSelectedTime("");
+        setError("That slot was just taken. Availability refreshed — please choose another time.");
+        return;
+      }
       const result = await scheduleInterview({
         candidate: selectedCandidate,
         job: selectedJob,
@@ -274,11 +287,19 @@ export default function ScheduleInterview() {
 
   return (
     <section className="schedule-page">
-      <header className="page-header">
+      <motion.header
+        className="schedule-hero"
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <span className="dashboard-hero-orb dashboard-hero-orb-a" aria-hidden="true" />
+        <span className="dashboard-hero-orb dashboard-hero-orb-b" aria-hidden="true" />
+        <span className="jobs-hero-icon" aria-hidden="true"><CalendarCheck2 size={30} /></span>
         <div>
-          <p className="page-eyebrow">HERA / Recruitment Workspace</p>
+          <p className="page-eyebrow">HERA · Recruitment Workspace</p>
           <h1>Schedule interview</h1>
-          <p className="page-subtitle">Choose a candidate, interviewer, and an available time slot. HERA checks interviews already recorded in this workspace.</p>
+          <p className="page-subtitle">Choose a candidate, interviewer, and an available time slot. HERA checks interviewer availability automatically.</p>
         </div>
         <div className="schedule-heading-actions">
           <Link className="btn btn-secondary" to="/interviews/availability">Manage candidate availability</Link>
@@ -286,7 +307,7 @@ export default function ScheduleInterview() {
             <ArrowLeft size={16} /> Back to interviews
           </button>
         </div>
-      </header>
+      </motion.header>
 
       <div className="schedule-layout">
         <div className="schedule-main">
@@ -300,11 +321,14 @@ export default function ScheduleInterview() {
             </div>
 
             <div className="schedule-fields-grid">
+              <div className="schedule-candidate-field">
+                <input type="search" value={candidateSearch} onChange={(e) => setCandidateSearch(e.target.value)}
+                  placeholder="Search candidates by name…" aria-label="Search candidates" />
               <label>
                 Candidate
                 <select value={candidateId} onChange={onCandidateChange}>
                   <option value="">Select a candidate...</option>
-                  {candidates.map((candidate) => (
+                  {candidates.filter((c) => c.name.toLowerCase().includes(candidateSearch.trim().toLowerCase())).map((candidate) => (
                     <option key={candidate.id} value={candidate.id}>
                       {candidate.name}{candidate.title ? ` — ${candidate.title}` : ""}
                     </option>
@@ -314,6 +338,7 @@ export default function ScheduleInterview() {
                   <span className="schedule-field-help">No candidates are available. Add one through Screening first.</span>
                 )}
               </label>
+              </div>
 
               <label>
                 Job
@@ -328,7 +353,7 @@ export default function ScheduleInterview() {
 
               <label>
                 Interviewer
-                <select value={interviewer} onChange={(event) => setInterviewer(event.target.value)}>
+                <select value={interviewer} onChange={(event) => { setInterviewer(event.target.value); setSelectedTime(""); }}>
                   <option value="">Select an interviewer...</option>
                   {interviewers.map((person) => (
                     <option key={person.id} value={person.id}>{person.name}</option>
@@ -341,7 +366,7 @@ export default function ScheduleInterview() {
 
               <label>
                 Duration
-                <select value={duration} onChange={(event) => setDuration(event.target.value)}>
+                <select value={duration} onChange={(event) => { setDuration(event.target.value); setSelectedTime(""); }}>
                   {DURATION_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>{option.label}</option>
                   ))}
@@ -378,6 +403,11 @@ export default function ScheduleInterview() {
               </div>
             </div>
 
+            {!(candidateId && jobId && interviewer) ? (
+              <p className="schedule-gate-note" role="status">
+                Select a candidate, job, and interviewer first — available dates and times load after that.
+              </p>
+            ) : (<>
             <div className="schedule-subsection">
               <h4>Date</h4>
               <div className="date-grid schedule-date-grid" role="group" aria-label="Interview date">
@@ -387,6 +417,7 @@ export default function ScheduleInterview() {
                     className={`date-option ${selectedDate === item.date ? "selected" : ""}`}
                     onClick={() => {
                       setSelectedDate(item.date);
+                      setSelectedTime("");
                       setError("");
                     }}
                     aria-pressed={selectedDate === item.date}
@@ -422,7 +453,7 @@ export default function ScheduleInterview() {
                       title={blocked ? "Conflicts with an existing interview" : undefined}
                       type="button"
                     >
-                      <Clock3 size={14} /> {time}
+                      {selectedTime === time ? <CheckCircle2 size={14} aria-hidden="true" /> : <Clock3 size={14} aria-hidden="true" />} {time}{blocked ? " · Unavailable" : ""}
                     </button>
                   );
                 })}
@@ -430,44 +461,56 @@ export default function ScheduleInterview() {
               {slotsLoading && <p className="schedule-inline-status" role="status">Checking interviewer availability…</p>}
               {slotsError && (
                 <p className="schedule-inline-status schedule-inline-error" role="alert">
-                  <AlertCircle size={14} /> {slotsError}
+                  <AlertCircle size={14} /> {slotsError}{" "}
+                  <button type="button" className="review-tab-link" onClick={() => setSlotsReload((n) => n + 1)}>Retry</button>
                 </p>
               )}
+              <p className="schedule-calendar-note"><Info size={16} aria-hidden="true" /> The interview is saved in HERA and checked against this workspace's recorded interviews.</p>
               {!slotsLoading && !slotsError && occupied.length > 0 && (
                 <p className="schedule-inline-status" role="status">
                   {occupied.length} occupied window{occupied.length > 1 ? "s" : ""} for this interviewer on this date. Conflicting times are disabled.
                 </p>
               )}
             </div>
+            </>)}
           </section>
         </div>
 
         <aside className="panel schedule-summary" aria-labelledby="schedule-summary-title">
-          <div className="schedule-summary-icon"><CalendarClock size={20} /></div>
-          <h3 id="schedule-summary-title">Appointment summary</h3>
+          <div className="schedule-summary-heading"><span className="schedule-summary-icon"><ClipboardCheck size={20} /></span><div>
+          <h3 id="schedule-summary-title">Interview Summary</h3>
           <p className="schedule-summary-intro">
             {selectedDate && selectedTime
               ? "Review the details before confirming."
               : "Your selections will appear here as you build the appointment."}
-          </p>
+          </p></div></div>
           <dl className="schedule-summary-list">
-            <div><dt>Candidate</dt><dd>{selectedCandidate?.name || "Not selected"}</dd></div>
-            <div><dt>Position</dt><dd>{selectedJob?.title || "Not selected"}</dd></div>
-            <div><dt>Interviewer</dt><dd>{selectedInterviewer?.name || "Not selected"}</dd></div>
-            <div><dt>Date</dt><dd>{selectedDate ? formatDateLabel(selectedDate) : "Not selected"}</dd></div>
-            <div><dt>Time</dt><dd>{selectedTime ? `${selectedTime} · ${duration} min` : "Not selected"}</dd></div>
+            <div><dt><User size={15} aria-hidden="true" /> Candidate</dt><dd>{selectedCandidate?.name || "Not selected"}</dd></div>
+            <div><dt><BriefcaseBusiness size={15} aria-hidden="true" /> Job</dt><dd>{selectedJob?.title || "Not selected"}</dd></div>
+            <div><dt><UserRound size={15} aria-hidden="true" /> Interviewer</dt><dd>{selectedInterviewer?.name || "Not selected"}</dd></div>
+            <div><dt><Clock3 size={15} aria-hidden="true" /> Duration</dt><dd>{duration} min</dd></div>
+            <div><dt><CalendarDays size={15} aria-hidden="true" /> Date</dt><dd>{selectedDate ? formatDateLabel(selectedDate) : "Not selected"}</dd></div>
+            <div><dt><Clock3 size={15} aria-hidden="true" /> Time</dt><dd>{selectedTime || "Not selected"}</dd></div>
+            <div><dt><Clock3 size={15} aria-hidden="true" /> Timezone</dt><dd>{Intl.DateTimeFormat().resolvedOptions().timeZone || "Local"}</dd></div>
             {applicationId && <div><dt>Question set</dt><dd>{selectedQuestionSet ? `v${selectedQuestionSet.versionNumber}` : "Not attached"}</dd></div>}
           </dl>
 
+          {selectedInterviewer && selectedDate && selectedTime && !selectedSlotBlocked && !slotsLoading && (
+            <p className="schedule-availability-ok" role="status">
+              <CheckCircle2 size={22} aria-hidden="true" />
+              <span><strong>Availability Confirmed</strong><br />No conflicting interview for this interviewer at this time.</span>
+            </p>
+          )}
           {selectedSlotBlocked && <p className="schedule-inline-error" role="alert">This time conflicts with another interview. Choose a different slot.</p>}
           {error && <div className="form-error schedule-form-error" role="alert">{error}</div>}
           <button
             className="primary wide schedule-submit"
             onClick={handleConfirm}
-            disabled={submitting || selectedSlotBlocked}
+            disabled={submitting || selectedSlotBlocked || slotsLoading || Boolean(slotsError) || !candidateId || !jobId || !interviewer || !selectedDate || !selectedTime}
           >
             {submitting ? "Scheduling…" : "Confirm & schedule"}
           </button>
+          <button className="btn btn-secondary wide" type="button" onClick={() => navigate("/interviews")}>Cancel</button>
           <p className="schedule-human-note">You’ll review the appointment details here before it is saved.</p>
         </aside>
       </div>

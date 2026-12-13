@@ -40,6 +40,7 @@ function adaptRun(run) {
     model: run.model || "unknown",
     timestamp: formatTimestamp(run.timestamp),
     totalDuration: formatDuration(run.total_duration_ms),
+    totalDurationMs: run.total_duration_ms,
     status: normalizeStatus(run.status),
     schema: run.schema_version || "—",
     prompt: run.prompt || "—",

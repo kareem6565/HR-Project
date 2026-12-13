@@ -185,6 +185,7 @@ export default function ApplicationReview() {
   const [downloading, setDownloading] = useState(false);
   const [cvError, setCvError] = useState("");
   const [interviewInviteBusy, setInterviewInviteBusy] = useState(false);
+  const [reviewTab, setReviewTab] = useState("overview");
   const inviteStorageKey = `hera.candidate-interview-invite.${applicationId}`;
   const [interviewInviteUrl, setInterviewInviteUrl] = useState(() => {
     try {
@@ -587,19 +588,19 @@ export default function ApplicationReview() {
         refreshKey={pipelineRefresh}
       />
 
-      <div className="review-quick-actions application-review-quick-actions">
-        <div className="review-quick-actions-copy">
-          <strong>Human decision</strong>
-          <span>Review the evidence, then choose an action. You will confirm before it is recorded.</span>
-        </div>
-        <PipelineActions
-          currentStatus={currentDecision}
-          onDecision={openDecision}
-          disabled={saving}
-        />
-      </div>
       </div>
 
+      <nav className="review-tabs" aria-label="Candidate review sections" role="tablist">
+        {[["overview", "Overview"], ["profile", "Profile & CV"], ["evaluation", "AI Evaluation"], ["evidence", "Additional Evidence"], ["history", "History"]].map(([key, label]) => (
+          <button key={key} type="button" role="tab" aria-selected={reviewTab === key}
+            className={reviewTab === key ? "is-active" : ""} onClick={() => setReviewTab(key)}>
+            {reviewTab === key && <motion.span className="tab-active-pill" layoutId="review-tab-pill" transition={{ type: "spring", stiffness: 400, damping: 32 }} aria-hidden="true" />}
+            <span className="tab-label">{label}</span>
+          </button>
+        ))}
+      </nav>
+
+      <div hidden={reviewTab !== "overview"} className="review-tab-panel">
       {(currentDecision === HRDecisionValue.ADVANCE || application.status === "advanced") && (
         <section className="panel interview-invite-panel" aria-labelledby="interview-invite-title">
           <div>
@@ -625,6 +626,18 @@ export default function ApplicationReview() {
         </section>
       )}
 
+      <div className="panel review-block review-overview-guide">
+        <h3>Review at a glance</h3>
+        <p>
+          {hasEvaluation
+            ? <>AI advisory score <strong>{score}%</strong> ({BAND_CONFIG[group]?.label || group}). Requirement-level evidence is in the <button type="button" className="review-tab-link" onClick={() => setReviewTab("evaluation")}>AI Evaluation</button> tab; structured profile and original CV are in <button type="button" className="review-tab-link" onClick={() => setReviewTab("profile")}>Profile &amp; CV</button>. Missing evidence does not prove the candidate lacks a skill.</>
+            : <>No AI evaluation yet. Run it from the <button type="button" className="review-tab-link" onClick={() => setReviewTab("evaluation")}>AI Evaluation</button> tab, or review the structured profile and original CV in <button type="button" className="review-tab-link" onClick={() => setReviewTab("profile")}>Profile &amp; CV</button>.</>}
+        </p>
+        <p className="muted-note">Structured profile data comes from CV extraction and may be incomplete; the original CV remains the authoritative source. AI recommends with evidence — HR decides.</p>
+      </div>
+      </div>
+
+      <div hidden={reviewTab !== "profile"} className="review-tab-panel">
       {/* =======================================================
           1. CANDIDATE PROFILE (AI Assisted)
           ======================================================= */}
@@ -861,7 +874,13 @@ export default function ApplicationReview() {
 
       </div>
 
+      </div>
+
+      <div hidden={reviewTab !== "evidence"} className="review-tab-panel">
       <GitHubEvidencePanel applicationId={applicationId} githubUrl={githubProfileUrl} />
+      </div>
+
+      <div hidden={reviewTab !== "evaluation"} className="review-tab-panel">
 
       {/* =======================================================
           3. AI EVALUATION (AI Generated)
@@ -941,6 +960,9 @@ export default function ApplicationReview() {
       {/* =======================================================
           8. HR DECISION (Human Decision)
           ======================================================= */}
+      </div>
+
+      <div hidden={reviewTab !== "history"} className="review-tab-panel">
       <DecisionBar
         currentDecision={currentDecision}
         decisionCreatedAt={poolRow?.decision_created_at}
@@ -963,6 +985,20 @@ export default function ApplicationReview() {
           </ol>
         </details>
       )}
+
+      </div>
+
+      <div className="review-quick-actions application-review-quick-actions review-decision-bar">
+        <div className="review-quick-actions-copy">
+          <strong>Human decision{currentDecision ? `: ${DECISION_LABELS[currentDecision] || currentDecision}` : ""}</strong>
+          <span>Review the evidence, then choose an action. You will confirm before it is recorded.</span>
+        </div>
+        <PipelineActions
+          currentStatus={currentDecision}
+          onDecision={openDecision}
+          disabled={saving}
+        />
+      </div>
 
       {/* ===== Decision Confirmation Modal ===== */}
       <Modal

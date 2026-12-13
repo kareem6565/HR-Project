@@ -12116,3 +12116,88 @@ th {
 }
 .job-form-fields .job-wizard-nav { grid-column: 1 / -1; align-items: center; }
 .job-wizard-nav button { min-height: 46px; padding: 0 22px; border-radius: 14px; }
+
+/* Application Review workspace tabs + sticky decision bar */
+.review-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0; overflow-x: auto; padding-bottom: 2px; }
+.review-tabs button {
+  position: relative; padding: 10px 18px; border-radius: 999px; border: 1px solid rgba(21,61,55,0.16);
+  background: #fff; color: var(--color-muted); font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.review-tabs button.is-active { color: #f5f2ea; border-color: var(--hera-forest); }
+.review-tabs button > span.tab-active-pill { position: absolute; inset: 0; border-radius: inherit; background: var(--hera-forest); z-index: 0; }
+.review-tabs .tab-label { position: relative; z-index: 1; }
+.review-tab-panel[hidden] { display: none; }
+.review-tab-link { background: none; border: none; padding: 0; color: var(--hera-forest); font-weight: 750; text-decoration: underline; cursor: pointer; font: inherit; }
+.review-decision-bar {
+  position: sticky; bottom: 14px; z-index: 15; margin-top: 18px;
+  box-shadow: 0 22px 40px -20px rgba(14,47,42,0.6);
+}
+.application-review-page { padding-bottom: 8px; }
+
+/* Schedule Interview reference layout */
+.schedule-hero {
+  position: relative; overflow: hidden; isolation: isolate;
+  display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+  padding: 26px 32px; border-radius: 28px; margin-bottom: 18px;
+  border: 1px solid rgba(21,61,55,0.12);
+  background:
+    radial-gradient(580px 260px at 94% -40%, rgba(232,221,174,0.85), transparent 62%),
+    radial-gradient(540px 300px at 88% 150%, rgba(139,157,131,0.65), transparent 60%),
+    linear-gradient(112deg, #f3efe2 0%, #ece7d6 55%, #dfe8d6 100%);
+  box-shadow: 0 18px 36px -24px rgba(21,61,55,0.35);
+}
+.schedule-hero h1 { margin: 0; font-size: clamp(28px,3.4vw,40px); letter-spacing: -0.02em; color: #122b27; }
+.schedule-hero .page-subtitle { color: #43564f; }
+.schedule-hero .schedule-heading-actions { margin-inline-start: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+.schedule-card { border-radius: 24px; }
+.schedule-step { background: #1e7a4f !important; color: #fff !important; }
+.schedule-summary { border-radius: 24px; position: sticky; top: 86px; }
+.schedule-summary-heading { display: flex; gap: 12px; align-items: flex-start; }
+.schedule-summary-icon {
+  width: 44px; height: 44px; border-radius: 14px; flex: none; display: grid; place-items: center;
+  background: linear-gradient(140deg, var(--hera-sage), rgba(232,221,174,0.7)); color: var(--hera-forest);
+}
+.schedule-summary-list dt { display: flex; align-items: center; gap: 8px; }
+.schedule-availability-ok {
+  display: flex; gap: 12px; align-items: flex-start; padding: 16px; border-radius: 18px;
+  background: linear-gradient(130deg, #e6f2e4, #eef4e2); color: #24513c; margin: 16px 0;
+}
+.schedule-availability-ok svg { color: #1e7a4f; flex: none; }
+.schedule-calendar-note {
+  display: flex; gap: 10px; align-items: center; padding: 14px 16px; border-radius: 16px;
+  background: rgba(229,237,231,0.75); color: #33544a; margin-top: 16px;
+}
+.schedule-date-grid .date-option.selected, .schedule-time-grid .time-option.selected {
+  background: var(--hera-forest); color: #f5f2ea; border-color: var(--hera-forest);
+}
+@media (max-width: 1100px) { .schedule-summary { position: static; } }
+.schedule-hero .jobs-hero-icon { order: -1; }
+.schedule-hero > div:not(.schedule-heading-actions) { flex: 1; min-width: 260px; }
+.schedule-hero { padding: 18px 28px; }
+.schedule-hero h1 { font-size: clamp(24px,3vw,32px); }
+.schedule-gate-note { padding: 18px; border-radius: 16px; background: rgba(229,237,231,0.75); color: #33544a; }
+.schedule-time-grid .time-option:disabled { opacity: 0.45; cursor: not-allowed; text-decoration: line-through; }
+.candidates-status-note { margin: 10px 2px 14px; }
+.applications-attention { margin-bottom: 16px; }
+.applications-attention h2 { font-size: 17px; margin: 0 0 10px; }
+.applications-attention-grid { display: flex; gap: 12px; flex-wrap: wrap; }
+.applications-attention-grid button {
+  display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-radius: 18px; cursor: pointer;
+  border: 1px solid rgba(21,61,55,0.14); background: linear-gradient(130deg, #fff, rgba(232,221,174,0.35));
+  color: var(--hera-forest); font-weight: 650;
+}
+.applications-attention-grid strong { font-size: 24px; }
+.application-filter-group-label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-muted); font-weight: 750; margin-bottom: 6px; }
+.applications-pipeline { overflow-x: auto; }
+.applications-pipeline-meta { color: var(--color-muted); font-size: 12px; }
+.applications-pipeline-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.ai-activity-section-title { font-size: 19px; margin: 22px 0 12px; }
+.ai-activity-filters { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; }
+.ai-mock-badge { margin-left: 8px; vertical-align: middle; }
+.ai-trace-detail dl { display: grid; gap: 8px; }
+.ai-trace-detail dl div { display: flex; justify-content: space-between; gap: 16px; }
+.ai-trace-detail dt { color: var(--color-muted); font-weight: 650; }
+.ai-trace-detail dd { margin: 0; text-align: end; }
+.ai-trace-detail ul { list-style: none; padding: 0; display: grid; gap: 8px; }
+.stats-grid { grid-template-columns: repeat(4, minmax(0,1fr)); }
+@media (max-width: 900px) { .stats-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }

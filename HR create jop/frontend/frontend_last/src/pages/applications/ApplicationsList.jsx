@@ -19,14 +19,15 @@ const PIPELINE_STAGES = Object.entries(PIPELINE_STAGE_LABELS);
 const PAGE_SIZE = 20;
 // Pipeline board columns map onto the backend application status
 // vocabulary; cards are the current page of the same filtered query.
+// Kanban columns are actual hiring stages (pipeline_stage), never AI
+// processing states or HR decisions.
 const PIPELINE_COLUMNS = [
-  { label: "New", statuses: ["created"] },
-  { label: "Screening", statuses: ["analysis_pending", "analyzing", "analysis_failed"] },
-  { label: "HR Review", statuses: ["ready_for_review"] },
-  { label: "Advanced", statuses: ["advanced"] },
-  { label: "Hold", statuses: ["hold"] },
-  { label: "Rejected", statuses: ["rejected", "archived"] },
-  { label: "Other", statuses: [], catchAll: true },
+  { label: "Screening", stages: ["screening"] },
+  { label: "HR Review", stages: ["review"] },
+  { label: "Interview", stages: ["interview"] },
+  { label: "Offer", stages: ["offer"] },
+  { label: "Hired", stages: ["hired"] },
+  { label: "Closed", stages: ["rejected", "withdrawn", "archived"] },
 ];
 
 export default function ApplicationsList() {
@@ -52,6 +53,7 @@ export default function ApplicationsList() {
   const [sort, setSort] = useState("created_at:desc");
   const [advancedFiltersOpen, setAdvancedFiltersOpen] = useState(false);
   const [view, setView] = useState("pipeline");
+  const [attention, setAttention] = useState(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -97,6 +99,18 @@ export default function ApplicationsList() {
   };
   useEffect(load, [params]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    let alive = true;
+    Promise.all([
+      getApplications({ status: "ready_for_review", page: 1, page_size: 1 }),
+      getApplications({ status: "analysis_failed", page: 1, page_size: 1 }),
+      getApplications({ decision_status: "pending_review", page: 1, page_size: 1 }),
+    ]).then(([ready, failed, pending]) => {
+      if (alive) setAttention({ ready: ready.total || 0, failed: failed.total || 0, pending: pending.total || 0 });
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
   const resetFilters = () => {
     setFilter("all"); setSearchInput(""); setSearch(""); setJobId(""); setSource("");
     setDateFrom(""); setDateTo(""); setProcessingStatus(""); setDecisionStatus("");
@@ -141,10 +155,34 @@ export default function ApplicationsList() {
         <div className="applications-total-chip"><strong>{total}</strong><span>{total === 1 ? "application" : "applications"}</span></div>
       </header>
 
+      {attention && (attention.ready > 0 || attention.failed > 0 || attention.pending > 0) && (
+        <section className="applications-attention" aria-label="Needs your attention">
+          <h2>Needs your attention</h2>
+          <div className="applications-attention-grid">
+            {attention.ready > 0 && (
+              <button type="button" onClick={() => { setFilter("ready_for_review"); setPage(1); }}>
+                <strong>{attention.ready}</strong><span>Ready for HR review</span>
+              </button>
+            )}
+            {attention.failed > 0 && (
+              <button type="button" onClick={() => { setFilter("analysis_failed"); setPage(1); }}>
+                <strong>{attention.failed}</strong><span>Analysis failed</span>
+              </button>
+            )}
+            {attention.pending > 0 && (
+              <button type="button" onClick={() => { setDecisionStatus("pending_review"); setAdvancedFiltersOpen(true); setPage(1); }}>
+                <strong>{attention.pending}</strong><span>Waiting for HR decision</span>
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+
       <div className="application-dashboard-filters panel" aria-label="Application filters">
         <div className="application-filter-groups">
           {APPLICATION_STATUS_GROUPS.map((group, groupIndex) => (
             <div className="application-filter-group" role="group" aria-label={group.label} key={group.id}>
+              <span className="application-filter-group-label">{group.label}</span>
               <div className="application-filter-options">
                 {groupIndex === 0 && (
                   <button
@@ -172,7 +210,7 @@ export default function ApplicationsList() {
           ))}
         </div>
         <p className="application-filter-note">
-          Application states mirror an HR decision recorded for the candidate.
+          Processing status, HR decision, and hiring stage are separate: AI processing never changes the stage, and only HR records Advance, Hold, or Reject.
         </p>
         <div className="application-filter-primary-row">
           <label className="application-filter-search">
@@ -231,11 +269,7 @@ export default function ApplicationsList() {
           <>
             <div className="applications-pipeline" aria-label="Application pipeline board">
               {PIPELINE_COLUMNS.map((column) => {
-                const cards = applications.filter((row) =>
-                  column.catchAll
-                    ? !PIPELINE_COLUMNS.some((c) => c.statuses.includes(row.status))
-                    : column.statuses.includes(row.status),
-                );
+                const cards = applications.filter((row) => column.stages.includes(row.pipelineStage || "screening"));
                 return (
                   <section key={column.label} className="applications-pipeline-column" aria-label={`${column.label} applications`}>
                     <header>
@@ -249,6 +283,16 @@ export default function ApplicationsList() {
                         <span className="application-candidate-avatar" aria-hidden="true">{row.candidateName?.trim()?.slice(0, 1)?.toUpperCase() || "?"}</span>
                         <strong>{row.candidateName}</strong>
                         <span className="applications-pipeline-job">{row.job || "—"}</span>
+                        <span className="applications-pipeline-meta">
+                          {row.appliedAt ? new Date(row.appliedAt).toLocaleDateString() : ""}
+                        </span>
+                        <span className="applications-pipeline-badges">
+                          <span className={`application-status-pill is-${row.screeningStatus || "pending"}`}>AI: {SCREENING_LABELS[row.screeningStatus] || "Pending"}</span>
+                          {row.decisionStatus && row.decisionStatus !== "pending_review" && (
+                            <span className={`application-decision-pill is-${row.decisionStatus}`}>{DECISION_LABELS[row.decisionStatus]}</span>
+                          )}
+                          {row.group && <span className={`application-review-pill is-${row.group}`}>{AI_REVIEW_LABELS[row.group] || row.group}</span>}
+                        </span>
                         <div className="applications-pipeline-card-footer">
                           <span>{row.screeningStatus === "completed" && row.score != null ? formatScore(row.score) : "Not scored"}</span>
                           <button type="button" onClick={() => navigate(`/applications/${row.id}/review`)} aria-label={`Open review for ${row.candidateName}`}>Open</button>

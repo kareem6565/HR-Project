@@ -8,6 +8,7 @@ import EmptyState from "../../components/common/EmptyState";
 import ErrorState from "../../components/common/ErrorState";
 import Modal from "../../components/common/Modal";
 import { archiveCandidate, getCandidates } from "../../services/candidateService";
+import { getApplications } from "../../services/applicationService";
 import { CandidateStatus } from "../../types/api";
 
 // Display labels for the org-wide roster's status vocabulary (the Candidate
@@ -30,6 +31,8 @@ export default function CandidatesList() {
   const [search, setSearch] = useState(() => searchParams.get("search") || "");
   const [status, setStatus] = useState(CandidateStatus.ACTIVE);
   const [sort, setSort] = useState("date");
+  const [profileFilter, setProfileFilter] = useState("all");
+  const [applicationCounts, setApplicationCounts] = useState({});
   const [page, setPage] = useState(1);
   const [candidateToArchive, setCandidateToArchive] = useState(null);
   const [archiving, setArchiving] = useState(false);
@@ -53,6 +56,20 @@ export default function CandidatesList() {
 
   useEffect(load, []);
 
+  useEffect(() => {
+    let active = true;
+    getApplications({ page: 1, pageSize: 100 })
+      .then((result) => {
+        if (!active) return;
+        const rows = Array.isArray(result) ? result : result.items || [];
+        const counts = {};
+        rows.forEach((row) => { if (row.candidateId) counts[row.candidateId] = (counts[row.candidateId] || 0) + 1; });
+        setApplicationCounts(counts);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+
   const searchParam = searchParams.get("search");
   useEffect(() => {
     if (searchParam !== null) setSearch(searchParam);
@@ -62,7 +79,7 @@ export default function CandidatesList() {
   // empty page after narrowing the results.
   useEffect(() => {
     setPage(1);
-  }, [search, status, sort]);
+  }, [search, status, sort, profileFilter]);
 
   const filtered = useMemo(() => {
     let list = candidates.filter(
@@ -70,7 +87,8 @@ export default function CandidatesList() {
         `${c.name} ${c.email} ${c.skills.join(" ")}`
           .toLowerCase()
           .includes(search.toLowerCase()) &&
-        (status === "all" || c.status === status)
+        (status === "all" || c.status === status) &&
+        (profileFilter === "all" || (profileFilter === "skills" ? c.skills.length > 0 : c.skills.length === 0))
     );
     return list.sort((a, b) => {
       if (sort === "date") {
@@ -78,15 +96,12 @@ export default function CandidatesList() {
       }
       return a.name.localeCompare(b.name);
     });
-  }, [candidates, search, status, sort]);
+  }, [candidates, search, status, sort, profileFilter]);
 
   const paged = useMemo(() => {
     const start = (page - 1) * PAGE_SIZE;
     return filtered.slice(start, start + PAGE_SIZE);
   }, [filtered, page]);
-
-  const activeCount = filtered.filter((candidate) => candidate.status === CandidateStatus.ACTIVE).length;
-  const profilesWithSkills = filtered.filter((candidate) => candidate.skills.length > 0).length;
 
   const confirmArchive = async () => {
     if (!candidateToArchive || archiving) return;
@@ -184,6 +199,15 @@ export default function CandidatesList() {
           ))}
         </select>
         <select
+          value={profileFilter}
+          onChange={(e) => setProfileFilter(e.target.value)}
+          aria-label="Filter candidates by profile"
+        >
+          <option value="all">All profiles</option>
+          <option value="skills">With skills</option>
+          <option value="none">No profile data</option>
+        </select>
+        <select
           value={sort}
           onChange={(e) => setSort(e.target.value)}
           aria-label="Sort candidates"
@@ -191,7 +215,18 @@ export default function CandidatesList() {
           <option value="date">Newest First</option>
           <option value="name">Name</option>
         </select>
+        {(search || status !== CandidateStatus.ACTIVE || profileFilter !== "all") && (
+          <button type="button" className="btn btn-secondary btn-small"
+            onClick={() => { setSearch(""); setStatus(CandidateStatus.ACTIVE); setProfileFilter("all"); }}>
+            Clear all filters
+          </button>
+        )}
       </div>
+      <p className="muted-note candidates-status-note">
+        Profile status only: <strong>Active</strong> means the candidate record is available in the directory;
+        application stages and HR decisions belong to each job application.
+        {filtered.length !== candidates.length && <> Showing {filtered.length} of {candidates.length} candidates.</>}
+      </p>
 
       {!candidates.length ? (
         <EmptyState message="No candidates yet. Start a screening to add candidates from CVs." illustration="/brand/illustrations/candidates.png" />
@@ -203,7 +238,8 @@ export default function CandidatesList() {
                 <thead>
                   <tr>
                     <th scope="col"><span className="candidate-heading-label"><UserRound size={14} aria-hidden="true" /> Candidate</span></th>
-                    <th scope="col"><span className="candidate-heading-label"><BadgeCheck size={14} aria-hidden="true" /> Status</span></th>
+                    <th scope="col"><span className="candidate-heading-label"><BadgeCheck size={14} aria-hidden="true" /> Profile Status</span></th>
+                    <th scope="col"><span className="candidate-heading-label"><BriefcaseBusiness size={14} aria-hidden="true" /> Applications</span></th>
                     <th scope="col"><span className="candidate-heading-label"><Sparkles size={14} aria-hidden="true" /> Profile Skills</span></th>
                     <th scope="col"><span className="candidate-heading-label"><BriefcaseBusiness size={14} aria-hidden="true" /> Experience</span></th>
                     <th scope="col"><span className="candidate-heading-label"><CalendarDays size={14} aria-hidden="true" /> Added</span></th>
@@ -242,16 +278,23 @@ export default function CandidatesList() {
                         <Badge status={c.status} />
                       </td>
                       <td>
+                        {applicationCounts[c.id] ? (
+                          <Link to="/applications" onClick={(event) => event.stopPropagation()}>
+                            {applicationCounts[c.id]} application{applicationCounts[c.id] > 1 ? "s" : ""}
+                          </Link>
+                        ) : <span className="muted-note">None</span>}
+                      </td>
+                      <td>
                         <div className="skill-preview">
                           {c.skills.length ? (
                             c.skills.slice(0, 3).map((s) => <span key={s}>{s}</span>)
                           ) : (
-                            <span className="muted-note">No profile yet</span>
+                            <span className="muted-note">No profile data</span>
                           )}
                           {c.skills.length > 3 && <span>+{c.skills.length - 3}</span>}
                         </div>
                       </td>
-                      <td><span className="candidate-data-label"><BriefcaseBusiness size={14} aria-hidden="true" /> {c.experience || "—"}</span></td>
+                      <td><span className="candidate-data-label"><BriefcaseBusiness size={14} aria-hidden="true" /> {c.experience || "Not extracted"}</span></td>
                       <td><span className="candidate-data-label"><CalendarDays size={14} aria-hidden="true" /> {c.appliedAt ? new Date(c.appliedAt).toLocaleDateString() : "—"}</span></td>
                       <td>
                         <div className="candidate-row-actions">
@@ -270,6 +313,11 @@ export default function CandidatesList() {
                               <Archive size={15} aria-hidden="true" /> Archive
                             </button>
                           )}
+                          <button type="button" className="btn btn-secondary btn-small"
+                            aria-label={`View profile for ${c.name}`}
+                            onClick={(event) => { event.stopPropagation(); navigate(`/candidates/${c.id}`); }}>
+                            View Profile
+                          </button>
                           <ChevronRight size={17} aria-hidden="true" />
                         </div>
                       </td>
@@ -288,6 +336,7 @@ export default function CandidatesList() {
                     onClick={() => {
                       setSearch("");
                       setStatus("all");
+                      setProfileFilter("all");
                     }}
                   >
                     Clear filters
@@ -295,21 +344,6 @@ export default function CandidatesList() {
                 )}
               />
             )}
-          </div>
-
-          <div className="candidate-roster-insights" aria-label="Candidate roster summary">
-            <div className="candidate-roster-insight">
-              <span className="candidate-roster-insight-icon"><UsersRound size={16} aria-hidden="true" /></span>
-              <span><strong>{filtered.length}</strong><small>In this view</small></span>
-            </div>
-            <div className="candidate-roster-insight">
-              <span className="candidate-roster-insight-icon is-active"><BadgeCheck size={16} aria-hidden="true" /></span>
-              <span><strong>{activeCount}</strong><small>Active candidates</small></span>
-            </div>
-            <div className="candidate-roster-insight">
-              <span className="candidate-roster-insight-icon is-skills"><Sparkles size={16} aria-hidden="true" /></span>
-              <span><strong>{profilesWithSkills}</strong><small>With profile skills</small></span>
-            </div>
           </div>
 
           <Pagination total={filtered.length} pageSize={PAGE_SIZE} page={page} onPageChange={setPage} />

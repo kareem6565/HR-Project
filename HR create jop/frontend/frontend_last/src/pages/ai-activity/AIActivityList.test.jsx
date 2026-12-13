@@ -36,7 +36,7 @@ describe("AI provider request diagnostics", () => {
   it("shows safe failure details and both correlation IDs", async () => {
     render(<AIActivityList />);
 
-    expect(await screen.findByRole("heading", { name: "Recent AI provider requests" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "External AI Provider Requests" })).toBeInTheDocument();
     expect(screen.getByText(/provider_rate_limit/)).toBeInTheDocument();
     expect(screen.getByText("HTTP 429")).toBeInTheDocument();
     expect(screen.getByText("App: app-req-123")).toBeInTheDocument();

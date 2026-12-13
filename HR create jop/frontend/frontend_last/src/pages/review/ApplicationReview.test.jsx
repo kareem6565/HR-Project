@@ -76,6 +76,10 @@ function renderPage(initialEntry = "/applications/app-1/review", state = undefin
   );
 }
 
+async function goTab(user, label) {
+  await user.click(screen.getByRole("tab", { name: label }));
+}
+
 describe("ApplicationReview pipeline decision", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -87,9 +91,11 @@ describe("ApplicationReview pipeline decision", () => {
 
   it("shows the rules-only notice before an evaluation is run", async () => {
     getReviewWorkspace.mockResolvedValueOnce({ ...workspace, aiMode: "rules" });
+    const user = userEvent.setup();
     renderPage();
 
     await screen.findByRole("heading", { name: "Ada Lovelace" });
+    await goTab(user, "AI Evaluation");
     expect(screen.getByRole("status")).toHaveTextContent(
       "Rules-only mode is active. New evaluations use deterministic CV evidence without calling an AI model."
     );
@@ -107,6 +113,8 @@ describe("ApplicationReview pipeline decision", () => {
     runEvaluation.mockResolvedValue({ evaluation_id: "eval-1", version_number: 3 });
 
     renderPage();
+    await screen.findByRole("heading", { name: "Ada Lovelace" });
+    await goTab(user, "AI Evaluation");
     await user.click(await screen.findByRole("button", { name: "Evaluate Candidate" }));
 
     expect(await screen.findByText(/completed evaluation with requirement evidence was not saved/i)).toBeInTheDocument();
@@ -124,9 +132,11 @@ describe("ApplicationReview pipeline decision", () => {
         status: "needs_manual_review",
       },
     });
+    const user = userEvent.setup();
     renderPage();
 
     await screen.findByRole("heading", { name: "Ada Lovelace" });
+    await goTab(user, "Profile & CV");
     expect(screen.getByRole("status")).toHaveTextContent("Needs manual review");
     expect(screen.getByRole("status")).toHaveTextContent("OCR confidence: 42%");
     expect(screen.getByRole("status")).toHaveTextContent("Check the original CV");
@@ -403,11 +413,14 @@ describe("ApplicationReview pipeline decision", () => {
     expect(screen.getByText("Human HR Decision")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Pipeline decisions" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Go to HR decision/i })).toHaveAttribute("href", "#hr-decision");
+    const user = userEvent.setup();
+    await goTab(user, "History");
     expect(screen.getByRole("region", { name: "HR Hiring Decision" })).toHaveAttribute("id", "hr-decision");
     expect(screen.getByRole("button", { name: "Advance" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Hold" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reject" })).toBeInTheDocument();
 
+    await goTab(user, "AI Evaluation");
     // Evaluation summary is present
     expect(screen.getByText(/78% Match Score/i)).toBeInTheDocument();
     expect(screen.getByText("Version 1")).toBeInTheDocument();
@@ -450,6 +463,7 @@ describe("ApplicationReview pipeline decision", () => {
 
     renderPage();
     await screen.findByRole("heading", { name: "Ada Lovelace" });
+    await goTab(user, "Profile & CV");
 
     const disclosure = screen.getByText("Additional profile details");
     expect(disclosure.parentElement).not.toHaveAttribute("open");
