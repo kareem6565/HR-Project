@@ -9,34 +9,19 @@ import {
   Plus,
   UserRoundCheck,
 } from "lucide-react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { motion, useReducedMotion } from "motion/react";
 import StatCard from "../../components/dashboard/StatCard";
 import Badge from "../../components/common/Badge";
 import ErrorState from "../../components/common/ErrorState";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import useAuth from "../../hooks/useAuth";
 import { getDashboardOverview } from "../../services/dashboardService";
-import { APPLICATION_STATUS_LABELS } from "../../utils/applicationStatus";
 
 // Redesign Phase 2 dashboard. Every widget is derived from existing
 // endpoints via getDashboardOverview (applications, jobs, interviews,
 // job profiles). There is no dashboard-specific backend endpoint and no
 // fabricated metric: periods are labeled, and empty states say why a
 // widget has nothing to show yet.
-
-const RANGE_OPTIONS = [
-  { value: 7, label: "Last 7 days" },
-  { value: 30, label: "Last 30 days" },
-  { value: 90, label: "Last 90 days" },
-];
 
 function bucketActivity(dates, rangeDays) {
   const bucketCount = rangeDays === 7 ? 7 : 6;
@@ -72,7 +57,16 @@ export default function Dashboard() {
   const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [rangeDays, setRangeDays] = useState(30);
+  const rangeDays = 30;
+  const reduceMotion = useReducedMotion();
+  const rise = (delay = 0) =>
+    reduceMotion
+      ? {}
+      : {
+          initial: { opacity: 0, y: 18 },
+          animate: { opacity: 1, y: 0 },
+          transition: { duration: 0.55, delay, ease: [0.22, 1, 0.36, 1] },
+        };
 
   const load = () => {
     let active = true;
@@ -110,10 +104,19 @@ export default function Dashboard() {
     );
   }
 
-  const { metrics, funnel, applicationsByJob, attention, upcomingInterviews, recentApplications } =
+  const { metrics, funnel, applicationsByJob, attention, upcomingInterviews } =
     overview;
   const firstName = (user?.full_name || user?.name || "").split(" ")[0];
-  const funnelMax = Math.max(1, ...funnel.map((f) => f.count));
+  const nowMs = Date.now();
+  const dayMs = 24 * 60 * 60 * 1000;
+  const appsLast30 = overview.applicationDates.filter((d) => nowMs - new Date(d).getTime() <= 30 * dayMs).length;
+  const appsPrior30 = overview.applicationDates.filter((d) => {
+    const age = nowMs - new Date(d).getTime();
+    return age > 30 * dayMs && age <= 60 * dayMs;
+  }).length;
+  const insightsDelta = appsPrior30 > 0
+    ? `${appsLast30 >= appsPrior30 ? "+" : ""}${Math.round(((appsLast30 - appsPrior30) / appsPrior30) * 100)}%`
+    : appsLast30 > 0 ? `${appsLast30} new` : "—";
   const attentionItems = [
     attention.pendingReviews > 0 && {
       key: "reviews",
@@ -146,38 +149,25 @@ export default function Dashboard() {
   ].filter(Boolean);
 
   return (
-    <div className="dashboard dashboard-redesign motion-rise">
-      <header className="page-header">
+    <div className="dashboard dashboard-redesign dashboard-organic">
+      <motion.header className="page-header dashboard-hero" {...rise(0)}>
+        <span className="dashboard-hero-orb dashboard-hero-orb-a" aria-hidden="true" />
+        <span className="dashboard-hero-orb dashboard-hero-orb-b" aria-hidden="true" />
         <div>
           <p className="page-eyebrow">HERA / Recruitment Workspace</p>
-          <h1>Dashboard</h1>
+          <h1>{firstName ? `Welcome back, ${firstName}!` : "Dashboard"}</h1>
           <p className="page-subtitle">
-            {firstName ? `Welcome back, ${firstName}. ` : ""}
-            Your hiring activity, priorities, and next actions in one place.
+            Here&rsquo;s what&rsquo;s happening with your recruitment today.
           </p>
         </div>
         <div className="dashboard-header-actions">
-          <label className="dashboard-range">
-            <span className="visually-hidden">Activity date range</span>
-            <select
-              value={rangeDays}
-              onChange={(event) => setRangeDays(Number(event.target.value))}
-              aria-label="Activity date range"
-            >
-              {RANGE_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
           <Link className="btn btn-primary" to="/jobs/new">
             <Plus size={16} aria-hidden="true" /> Create job
           </Link>
         </div>
-      </header>
+      </motion.header>
 
-      <section className="stats-grid dashboard-stats" aria-label="Recruitment summary">
+      <motion.section className="stats-grid dashboard-stats" aria-label="Recruitment summary" {...rise(0.08)}>
         <StatCard
           icon={BriefcaseBusiness}
           label="Active jobs"
@@ -191,6 +181,7 @@ export default function Dashboard() {
           value={metrics.newApplications}
           hint="Received in the last 7 days"
           to="/applications"
+          spark={activity.map((b) => b.applications)}
         />
         <StatCard
           icon={ClipboardList}
@@ -206,7 +197,7 @@ export default function Dashboard() {
           hint="Confirmed appointments"
           to="/interviews"
         />
-      </section>
+      </motion.section>
 
       {metrics.totalJobs === 0 && metrics.applications === 0 && (
         <section className="dashboard-empty panel" aria-label="No recruitment records">
@@ -229,99 +220,44 @@ export default function Dashboard() {
       )}
 
       <div className="dashboard-grid">
-        <section className="panel dashboard-panel" aria-labelledby="activity-title">
+        <motion.section className="panel dashboard-panel dashboard-panel-organic" aria-labelledby="funnel-title" {...rise(0.21000000000000002)}>
           <div className="dashboard-panel-heading">
             <div>
-              <h2 id="activity-title">Application activity</h2>
-              <p>Applications received in the last {rangeDays} days.</p>
-            </div>
-            <Link to="/applications">
-              All applications <ArrowRight size={14} aria-hidden="true" />
-            </Link>
-          </div>
-          {metrics.applications > 0 ? (
-            <>
-              <div
-                className="dashboard-chart"
-                role="img"
-                aria-label={`Bar chart of applications received in the last ${rangeDays} days`}
-                style={{ "--dashboard-chart-height": "220px" }}
-              >
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={activity} margin={{ top: 8, right: 12, left: -18, bottom: 4 }}>
-                    <CartesianGrid stroke="var(--color-border)" vertical={false} />
-                    <XAxis
-                      dataKey="label"
-                      tick={{ fill: "var(--color-muted)", fontSize: 12 }}
-                      axisLine={false}
-                      tickLine={false}
-                    />
-                    <YAxis
-                      allowDecimals={false}
-                      tick={{ fill: "var(--color-muted)", fontSize: 12 }}
-                      axisLine={false}
-                      tickLine={false}
-                    />
-                    <Tooltip
-                      cursor={{ fill: "var(--dashboard-chart-cursor)" }}
-                      contentStyle={{
-                        border: "1px solid var(--color-border)",
-                        borderRadius: 10,
-                        background: "var(--color-surface)",
-                        color: "var(--color-text)",
-                      }}
-                    />
-                    <Bar
-                      dataKey="applications"
-                      name="Applications"
-                      fill="var(--dashboard-chart-bar)"
-                      radius={[5, 5, 0, 0]}
-                      maxBarSize={44}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-              <table className="sr-only">
-                <caption>Applications received by period</caption>
-                <thead>
-                  <tr><th scope="col">Period starting</th><th scope="col">Applications</th></tr>
-                </thead>
-                <tbody>
-                  {activity.map((bucket) => (
-                    <tr key={bucket.label}>
-                      <th scope="row">{bucket.label}</th>
-                      <td>{bucket.applications}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </>
-          ) : (
-            <p className="dashboard-panel-empty">
-              No applications yet. When candidates apply, their activity will appear here.
-            </p>
-          )}
-        </section>
-
-        <section className="panel dashboard-panel" aria-labelledby="funnel-title">
-          <div className="dashboard-panel-heading">
-            <div>
-              <h2 id="funnel-title">Hiring pipeline</h2>
+              <h2 id="funnel-title">Hiring Pipeline</h2>
               <p>{metrics.applications} applications in the current workspace.</p>
             </div>
           </div>
           {metrics.applications > 0 ? (
-            <ul className="dashboard-funnel">
-              {funnel.map((stage) => (
-                <li key={stage.stage}>
-                  <span className="dashboard-funnel-label">{stage.stage}</span>
-                  <span className="dashboard-funnel-track" aria-hidden="true">
-                    <span style={{ width: `${(stage.count / funnelMax) * 100}%` }} />
-                  </span>
-                  <strong>{stage.count}</strong>
-                </li>
-              ))}
-            </ul>
+            <div className="dashboard-funnel-wrap">
+              <div className="dashboard-funnel-shape" aria-hidden="true">
+                {funnel.map((stage, i) => (
+                  <motion.span
+                    key={stage.stage}
+                    className={`dashboard-funnel-band band-${i}`}
+                    style={{ width: `${100 - i * 11}%` }}
+                    initial={reduceMotion ? false : { opacity: 0, scaleX: 0.6 }}
+                    animate={{ opacity: 1, scaleX: 1 }}
+                    transition={{ duration: 0.7, delay: 0.2 + i * 0.09, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    {stage.count}
+                  </motion.span>
+                ))}
+              </div>
+              <ul className="dashboard-funnel">
+                {funnel.map((stage, i) => (
+                  <li key={stage.stage}>
+                    <span className={`dashboard-funnel-dot band-${i}`} aria-hidden="true" />
+                    <span className="dashboard-funnel-label">{stage.stage}</span>
+                    <strong>
+                      {stage.count}
+                      {metrics.applications > 0
+                        ? ` (${Math.round((stage.count / metrics.applications) * 100)}%)`
+                        : ""}
+                    </strong>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ) : (
             <p className="dashboard-panel-empty">
               Pipeline stages will appear once applications exist. AI screening supports
@@ -341,9 +277,9 @@ export default function Dashboard() {
               </ul>
             </div>
           )}
-        </section>
+        </motion.section>
 
-        <section className="panel dashboard-panel" aria-labelledby="attention-title">
+        <motion.section className="panel dashboard-panel dashboard-panel-organic" aria-labelledby="attention-title" {...rise(0.28)}>
           <div className="dashboard-panel-heading">
             <div>
               <h2 id="attention-title">Needs your attention</h2>
@@ -368,9 +304,9 @@ export default function Dashboard() {
               now.
             </p>
           )}
-        </section>
+        </motion.section>
 
-        <section className="panel dashboard-panel" aria-labelledby="upcoming-title">
+        <motion.section className="panel dashboard-panel dashboard-panel-organic" aria-labelledby="upcoming-title" {...rise(0.35000000000000003)}>
           <div className="dashboard-panel-heading">
             <div>
               <h2 id="upcoming-title">Upcoming interviews</h2>
@@ -406,38 +342,32 @@ export default function Dashboard() {
                 : "Interview data could not be loaded right now."}
             </p>
           )}
-        </section>
+        </motion.section>
+
+        <motion.section className="panel dashboard-panel dashboard-insights" aria-labelledby="insights-title" {...rise(0.42)}>
+          <p className="dashboard-insights-kicker">✦ HERA Insights</p>
+          <h2 id="insights-title">Your hiring performance this month</h2>
+          <strong className="dashboard-insights-value">{insightsDelta}</strong>
+          <p className="dashboard-insights-note">
+            Applications in the last 30 days vs the 30 days before
+            {appsPrior30 === 0 && appsLast30 > 0 ? " (no applications in the prior period)" : ""}.
+          </p>
+          <span className="dashboard-insights-bars" aria-hidden="true">
+            {activity.map((bucket, i) => (
+              <motion.span
+                key={bucket.label}
+                initial={reduceMotion ? false : { height: 6 }}
+                animate={{ height: 10 + (bucket.applications / Math.max(1, ...activity.map((b) => b.applications))) * 44 }}
+                transition={{ duration: 0.8, delay: 0.4 + i * 0.08, ease: [0.22, 1, 0.36, 1] }}
+              />
+            ))}
+          </span>
+          <Link className="btn dashboard-insights-cta" to="/analytics">
+            View Analytics <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        </motion.section>
       </div>
 
-      {recentApplications.length > 0 && (
-        <section className="panel dashboard-panel" aria-labelledby="recent-title">
-          <div className="dashboard-panel-heading">
-            <div>
-              <h2 id="recent-title">Recent recruitment activity</h2>
-              <p>Latest applications received.</p>
-            </div>
-            <Link to="/applications">
-              Review applications <ArrowRight size={14} aria-hidden="true" />
-            </Link>
-          </div>
-          <ul className="dashboard-recent">
-            {recentApplications.map((application) => (
-              <li key={application.id}>
-                <span className="dashboard-recent-copy">
-                  <strong>{application.candidateName}</strong>
-                  <span>
-                    applied to {application.job} · {formatDate(application.appliedAt)}
-                  </span>
-                </span>
-                <span className="dashboard-recent-status">
-                  {APPLICATION_STATUS_LABELS[application.status] || application.status}
-                </span>
-                <Link to={`/applications/${application.id}/review`}>Open review</Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </div>
   );
 }

@@ -216,7 +216,7 @@ describe("UI-03: Misleading Progress Chip Removal", () => {
       </MemoryRouter>
     );
 
-    await screen.findByText("1. Select a job");
+    await screen.findByText("Selected Job");
     expect(screen.queryByText("1 / 2")).not.toBeInTheDocument();
   });
 });

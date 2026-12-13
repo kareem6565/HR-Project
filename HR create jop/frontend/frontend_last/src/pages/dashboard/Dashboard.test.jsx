@@ -83,7 +83,7 @@ describe("Recruitment dashboard (redesign Phase 2)", () => {
     getDashboardOverview.mockResolvedValue(overview());
     renderDashboard();
 
-    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: /Welcome back|Dashboard/ })).toBeTruthy();
     expect(screen.getByText(/Welcome back, Sarah/)).toBeTruthy();
     expect(screen.getByRole("link", { name: /Active jobs: 3/ })).toHaveAttribute(
       "href",
@@ -98,11 +98,11 @@ describe("Recruitment dashboard (redesign Phase 2)", () => {
     expect(getDashboardOverview).toHaveBeenCalledOnce();
   });
 
-  it("shows pipeline, attention items, upcoming interviews, and recent activity from real data", async () => {
+  it("shows pipeline, attention items, and upcoming interviews from real data (trend and recent activity live in Analytics)", async () => {
     getDashboardOverview.mockResolvedValue(overview());
     renderDashboard();
 
-    expect(await screen.findByText("Hiring pipeline")).toBeTruthy();
+    expect(await screen.findByText("Hiring Pipeline")).toBeTruthy();
     expect(screen.getByText("HR Review")).toBeTruthy();
     expect(screen.getByText(/3 applications waiting for HR review/)).toBeTruthy();
     expect(screen.getByText(/1 screening failed/)).toBeTruthy();
@@ -112,10 +112,8 @@ describe("Recruitment dashboard (redesign Phase 2)", () => {
       "/jobs/job-9",
     );
     expect(screen.getAllByText("Mariam Hassan").length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: "Open review" })).toHaveAttribute(
-      "href",
-      "/applications/app-1/review",
-    );
+    expect(screen.queryByText("Applications Trend")).toBeNull();
+    expect(screen.queryByText("Recent recruitment activity")).toBeNull();
     // No invented hiring outcome vocabulary.
     expect(screen.queryByText("Hired")).toBeNull();
   });
@@ -148,7 +146,7 @@ describe("Recruitment dashboard (redesign Phase 2)", () => {
     );
     renderDashboard();
 
-    expect(await screen.findByText(/No applications yet/)).toBeTruthy();
+    expect(await screen.findByText(/Pipeline stages will appear once applications exist/)).toBeTruthy();
     expect(screen.getByText(/Nothing is waiting on you/)).toBeTruthy();
     expect(screen.getByText("No interviews are scheduled yet.")).toBeTruthy();
   });

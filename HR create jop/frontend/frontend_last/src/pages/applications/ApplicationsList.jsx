@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Activity, BriefcaseBusiness, CalendarDays, CheckCircle2, ChevronDown, ClipboardList, Gauge, Link2, RotateCcw, Search, SlidersHorizontal, Sparkles, UserRound } from "lucide-react";
 import DataTable from "../../components/common/DataTable";
+import { motion } from "motion/react";
 import Pagination from "../../components/common/Pagination";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import ErrorState from "../../components/common/ErrorState";
@@ -214,8 +215,8 @@ export default function ApplicationsList() {
       </div>
 
       <div className="job-workspace-tabs applications-view-tabs" role="tablist" aria-label="Applications view">
-        <button type="button" role="tab" aria-selected={view === "pipeline"} className={view === "pipeline" ? "is-active" : ""} onClick={() => setView("pipeline")}>Pipeline</button>
-        <button type="button" role="tab" aria-selected={view === "table"} className={view === "table" ? "is-active" : ""} onClick={() => setView("table")}>Table</button>
+        <button type="button" role="tab" aria-selected={view === "pipeline"} className={view === "pipeline" ? "is-active" : ""} onClick={() => setView("pipeline")}>{view === "pipeline" && <motion.span className="tab-active-pill" layoutId="applications-view-pill" transition={{ type: "spring", stiffness: 400, damping: 32 }} aria-hidden="true" />}<span className="tab-label">Pipeline</span></button>
+        <button type="button" role="tab" aria-selected={view === "table"} className={view === "table" ? "is-active" : ""} onClick={() => setView("table")}>{view === "table" && <motion.span className="tab-active-pill" layoutId="applications-view-pill" transition={{ type: "spring", stiffness: 400, damping: 32 }} aria-hidden="true" />}<span className="tab-label">Table</span></button>
       </div>
 
       {loading ? <LoadingSpinner label="Loading applications..." /> : error ? <ErrorState message="Unable to load applications. Please try again." onRetry={load} /> : view === "pipeline" ? <>

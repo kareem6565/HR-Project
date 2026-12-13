@@ -17,6 +17,7 @@ import {
   PanelLeftOpen,
 } from "lucide-react";
 import BrandIcon from "../common/BrandIcon";
+import { motion } from "motion/react";
 import { BRAND } from "../../config/brand";
 import { isNavItemActive, visibleNavGroups } from "../../config/navigation";
 import useAuth from "../../hooks/useAuth";
@@ -99,6 +100,14 @@ export default function Sidebar({ isOpen = false, isCollapsed = false, onToggleC
                   aria-current={active ? "page" : undefined}
                   className={`nav-link ${active ? "active" : ""}`}
                 >
+                  {active && (
+                    <motion.span
+                      className="nav-active-pill"
+                      layoutId="sidebar-active-pill"
+                      transition={{ type: "spring", stiffness: 400, damping: 32 }}
+                      aria-hidden="true"
+                    />
+                  )}
                   {Icon ? <Icon size={18} aria-hidden="true" /> : null}
                   <span className="nav-link-label">{item.label}</span>
                 </Link>

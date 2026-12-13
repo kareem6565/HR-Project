@@ -3,6 +3,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "../components/layout/Sidebar";
 import Navbar from "../components/layout/Navbar";
 import HERAChatbot from "../components/chatbot/HERAChatbot";
+import { MotionConfig, motion, useReducedMotion } from "motion/react";
 
 function takeWorkspaceEntryMotion(pathname) {
   if (pathname !== "/dashboard") return "";
@@ -26,6 +27,7 @@ function initialSidebarCollapsed() {
 }
 
 export default function MainLayout() {
+  const reduceMotion = useReducedMotion();
   const { pathname } = useLocation();
   const [isNavigationOpen, setIsNavigationOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(initialSidebarCollapsed);
@@ -62,6 +64,7 @@ export default function MainLayout() {
   const isSchedulingPage = pathname === "/interviews/schedule";
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className={`app-shell${isSidebarCollapsed ? " sidebar-collapsed" : ""}`}>
       <a href="#main-content" className="skip-to-content">
         Skip to main content
@@ -85,13 +88,20 @@ export default function MainLayout() {
           onMenuToggle={() => setIsNavigationOpen((open) => !open)}
         />
         <main className="page-content" id="main-content" tabIndex={-1}>
-          <div key={pathname} className={`page-transition${workspaceEntryMotion ? ` page-transition--workspace-${workspaceEntryMotion}` : ""}`}>
+          <motion.div
+            key={pathname}
+            className={`page-transition${workspaceEntryMotion ? ` page-transition--workspace-${workspaceEntryMotion}` : ""}`}
+            initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ type: "spring", stiffness: 260, damping: 30 }}
+          >
             <Outlet />
-          </div>
+          </motion.div>
         </main>
         {isSchedulingPage && <HERAChatbot inline />}
       </div>
       {!isPrimaryScreeningOrReview && !isSchedulingPage && <HERAChatbot />}
     </div>
+    </MotionConfig>
   );
 }

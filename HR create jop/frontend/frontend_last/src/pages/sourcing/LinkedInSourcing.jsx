@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Search, Users, Sparkles, Radar, MapPin, Building2, ExternalLink, TriangleAlert, MailSearch, LoaderCircle, PenLine, Wand2, X, Send } from "lucide-react";
+import { Search, Users, Sparkles, Radar, MapPin, Building2, ExternalLink, TriangleAlert, MailSearch, LoaderCircle, PenLine, Wand2, X, Send, Plus } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import { getJobs } from "../../services/jobService";
 import {
   searchLinkedInCandidates,
@@ -21,6 +22,10 @@ const SEARCH_PHASES = [
 const PHASE_ROTATE_MS = 1800;
 
 export default function LinkedInSourcing() {
+  const reduceMotion = useReducedMotion();
+  const rise = (delay = 0) =>
+    reduceMotion ? {} : { initial: { opacity: 0, y: 18 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.55, delay, ease: [0.22, 1, 0.36, 1] } };
+  const appendNeed = (text) => setNeeds((prev) => (prev.trim() ? `${prev.trim()}, ${text}` : text));
   const [jobs, setJobs] = useState([]);
   const [jobId, setJobId] = useState("");
   const [needs, setNeeds] = useState("");
@@ -141,14 +146,17 @@ export default function LinkedInSourcing() {
 
   return (
     <section className="content-grid sourcing-grid">
-      <header className="page-header sourcing-page-header">
+      <motion.header className="page-header sourcing-page-header sourcing-hero-banner" {...rise(0)}>
+        <span className="dashboard-hero-orb dashboard-hero-orb-a" aria-hidden="true" />
+        <span className="dashboard-hero-orb dashboard-hero-orb-b" aria-hidden="true" />
+        <span className="sourcing-in-badge" aria-hidden="true">in</span>
         <div>
-          <p className="page-eyebrow">HERA / Recruitment Workspace</p>
-          <h1>Candidate Sourcing</h1>
-          <p className="page-subtitle">Find candidates beyond your applicants, ranked by fit for a role.</p>
+          <p className="page-eyebrow">HERA · Sourcing</p>
+          <h1>LinkedIn Sourcing</h1>
+          <p className="page-subtitle">Find the right talent on LinkedIn and bring them into your hiring pipeline, ranked by fit with evidence.</p>
         </div>
-      </header>
-      <div className="panel sourcing-hero">
+      </motion.header>
+      <motion.div className="panel sourcing-hero" {...rise(0.08)}>
         <p className="eyebrow"><Radar size={13} aria-hidden="true" /> LINKEDIN SOURCING</p>
         <h2>Tell HERA who you need. Get candidates from LinkedIn.</h2>
         <p className="sourcing-hero-sub">
@@ -178,16 +186,27 @@ export default function LinkedInSourcing() {
             placeholder="e.g. Senior backend engineer, 5+ years Python and PostgreSQL, fintech experience, Cairo or remote-friendly"
           />
 
+          <div className="sourcing-quick-chips" aria-label="Quick additions">
+            {["Cairo or remote-friendly", "5+ years experience", "Open to work"].map((chip) => (
+              <button key={chip} type="button" onClick={() => appendNeed(chip)}>
+                <Plus size={12} aria-hidden="true" /> {chip}
+              </button>
+            ))}
+          </div>
+
           {error && <p className="hera-note hera-error" role="alert">{error}</p>}
 
           <button type="submit" className="primary sourcing-submit" disabled={phase === "searching"}>
             <Search size={16} aria-hidden="true" />
             {phase === "searching" ? "Searching LinkedIn…" : "Find candidates"}
           </button>
+          <p className="sourcing-ai-note">
+            <Sparkles size={13} aria-hidden="true" /> AI-powered sourcing — HERA ranks by fit evidence; you decide who to contact.
+          </p>
         </form>
-      </div>
+      </motion.div>
 
-      <div className="panel sourcing-results" aria-live="polite">
+      <motion.div className="panel sourcing-results" aria-live="polite" {...rise(0.14)}>
         {phase === "idle" && (
           <div className="sourcing-idle">
             <Radar size={40} aria-hidden="true" className="sourcing-idle-icon" />
@@ -251,6 +270,9 @@ export default function LinkedInSourcing() {
             <ul className="sourcing-candidate-list motion-stagger">
             {(result.candidates || []).map((c) => (
               <li key={c.id} className="sourcing-candidate-card">
+                <span className="sourcing-candidate-avatar" aria-hidden="true">
+                  {(c.name || "?").split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase()}
+                </span>
                 <div className="sourcing-candidate-main">
                   <strong dir="auto">{c.name}</strong>
                   {c.headline && <span dir="auto">{c.headline}</span>}
@@ -263,6 +285,16 @@ export default function LinkedInSourcing() {
                     )}
                   </span>
                 </div>
+                {typeof c.fitScore === "number" && (
+                  <span
+                    className="sourcing-match-ring"
+                    role="img"
+                    aria-label={`Fit score ${Math.round(c.fitScore)} percent`}
+                    style={{ background: `conic-gradient(#1e7a4f ${Math.min(100, Math.max(0, c.fitScore))}%, var(--hera-sage) 0)` }}
+                  >
+                    <span><strong>{Math.round(c.fitScore)}%</strong><small>Match</small></span>
+                  </span>
+                )}
                 <span className="sourcing-candidate-actions">
                   {c.email ? (
                     <a className="sourcing-candidate-link" href={`mailto:${c.email}`}>
@@ -306,7 +338,7 @@ export default function LinkedInSourcing() {
             {enrichNote && <p className="hera-note" role="status">{enrichNote}</p>}
           </div>
         )}
-      </div>
+      </motion.div>
 
       {draft && (
         <div className="sourcing-draft-overlay" role="dialog" aria-modal="true" aria-label="Outreach draft">

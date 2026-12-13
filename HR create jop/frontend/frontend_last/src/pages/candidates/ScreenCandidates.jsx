@@ -1,13 +1,19 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  UploadCloud,
+  ArrowLeft,
+  BriefcaseBusiness,
+  Check,
   FileText,
+  History,
+  UploadCloud,
   Sparkles,
   Trash2,
   RefreshCw,
   AlertCircle,
 } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
+import StatCard from "../../components/dashboard/StatCard";
 import { getJobs } from "../../services/jobService";
 import { createScreeningBatch, getJobBatches, getScreeningUploadConfig } from "../../services/screeningBatchService";
 import ScreeningBatchProgress from "../../components/screening/ScreeningBatchProgress";
@@ -22,6 +28,9 @@ import {
 const RECENT_BATCH_LIMIT = 3;
 
 export default function ScreenCandidates() {
+  const reduceMotion = useReducedMotion();
+  const rise = (delay = 0) =>
+    reduceMotion ? {} : { initial: { opacity: 0, y: 18 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.55, delay, ease: [0.22, 1, 0.36, 1] } };
   const [jobs, setJobs] = useState([]);
   const [jobId, setJobId] = useState("");
   const [files, setFiles] = useState([]);
@@ -235,46 +244,48 @@ export default function ScreenCandidates() {
 
   return (
     <>
-      <header className="page-header">
+      <motion.header className="page-header screening-hero" {...rise(0)}>
+        <span className="dashboard-hero-orb dashboard-hero-orb-a" aria-hidden="true" />
+        <span className="dashboard-hero-orb dashboard-hero-orb-b" aria-hidden="true" />
         <div>
-          <p className="page-eyebrow">HERA / Recruitment Workspace</p>
-          <h1>Screening</h1>
-          <p className="page-subtitle">Upload resumes and run evidence-based screening against an approved role.</p>
+          <p className="page-eyebrow">HERA · Screening</p>
+          <h1>Screening Candidates</h1>
+          <p className="page-subtitle">Upload CVs and compare them with selected job requirements using AI-powered, evidence-based matching. AI recommends; HR decides.</p>
         </div>
-      </header>
+        <Link className="btn btn-primary screening-hero-back" to="/jobs">
+          <ArrowLeft size={15} aria-hidden="true" /> Back to Jobs
+        </Link>
+      </motion.header>
 
-      <section className="stats-grid candidates-stats" aria-label="Screening summary">
-        <div className="stat-card dashboard-stat-card">
-          <div className="stat-info dashboard-stat-info">
-            <span className="dashboard-stat-label">Files selected</span>
-            <strong className="dashboard-stat-value">{files.length}</strong>
-            <span className="dashboard-stat-hint">
-              {uploadConfig ? `of ${uploadConfig.max_batch_files} maximum` : "Loading upload limits…"}
+      <motion.ol className="screening-stepper" aria-label="Screening steps" {...rise(0.06)}>
+        {[
+          { label: "Select Job", detail: selectedJob ? "Role selected" : "Choose a role", done: Boolean(selectedJob), active: !selectedJob },
+          { label: "Upload CVs", detail: files.length ? `${files.length} file${files.length === 1 ? "" : "s"} ready` : "In progress", done: files.length > 0 || Boolean(activeBatchId), active: Boolean(selectedJob) && !files.length && !activeBatchId },
+          { label: "Analyze & Match", detail: activeBatchId ? "Batch running or complete" : "In queue", done: false, active: Boolean(activeBatchId) },
+          { label: "Review Results", detail: "Pending", done: false, active: false },
+        ].map((step, i) => (
+          <li key={step.label} className={step.done ? "is-done" : step.active ? "is-active" : ""} aria-current={step.active ? "step" : undefined}>
+            <span className="screening-stepper-dot" aria-hidden="true">{step.done ? <Check size={15} /> : i + 1}</span>
+            <span className="screening-stepper-copy">
+              <strong>{step.label}</strong>
+              <small>{step.detail}</small>
             </span>
-          </div>
-        </div>
-        <div className="stat-card dashboard-stat-card">
-          <div className="stat-info dashboard-stat-info">
-            <span className="dashboard-stat-label">Supported formats</span>
-            <strong className="dashboard-stat-value">PDF / DOCX</strong>
-            <span className="dashboard-stat-hint">Image scans and ZIP where enabled</span>
-          </div>
-        </div>
-        <div className="stat-card dashboard-stat-card">
-          <div className="stat-info dashboard-stat-info">
-            <span className="dashboard-stat-label">Recent batches</span>
-            <strong className="dashboard-stat-value">{jobId ? recentBatches.length : "—"}</strong>
-            <span className="dashboard-stat-hint">{jobId ? "For the selected job" : "Select a job to see batches"}</span>
-          </div>
-        </div>
-      </section>
+          </li>
+        ))}
+      </motion.ol>
+
+      <motion.section className="stats-grid candidates-stats screening-stats" aria-label="Screening summary" {...rise(0.1)}>
+        <StatCard icon={FileText} label="CVs selected" value={files.length} hint={uploadConfig ? `of ${uploadConfig.max_batch_files} maximum per batch` : "Loading upload limits…"} />
+        <StatCard icon={BriefcaseBusiness} label="Selected job" value={selectedJob ? 1 : 0} hint={selectedJob ? "Ready to screen against" : "Select a job to screen against"} />
+        <StatCard icon={History} label="Recent batches" value={jobId ? recentBatches.length : "—"} hint={jobId ? "For the selected job" : "Select a job to see batches"} />
+      </motion.section>
 
       <section className="content-grid screen-candidates-grid motion-rise" aria-label="Candidate screening setup">
         <div className="panel screen-setup-panel motion-card">
           <div className="panel-title">
             <div>
-              <p className="eyebrow">STEP 1 OF 2</p>
-              <h3>1. Select a job</h3>
+              <p className="eyebrow">STEP 1 · SELECTED JOB</p>
+              <h3><BriefcaseBusiness size={17} aria-hidden="true" /> Selected Job</h3>
             </div>
           </div>
           <label>
@@ -503,7 +514,7 @@ export default function ScreenCandidates() {
           <div className="panel-title">
             <div>
               <p className="eyebrow">STEP 2 · CANDIDATE CVS</p>
-              <h3>Add resumes</h3>
+              <h3><UploadCloud size={17} aria-hidden="true" /> Upload Candidate CVs</h3>
             </div>
             <span className="count">{archiveFile ? archiveFile.name : `${files.length} / ${uploadConfig?.max_batch_files ?? "loading"} selected`}</span>
           </div>

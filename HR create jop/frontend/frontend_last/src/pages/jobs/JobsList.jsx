@@ -2,7 +2,13 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Ban,
+  BriefcaseBusiness,
   Eye,
+  LayoutGrid,
+  Lightbulb,
+  List,
+  MapPin,
+  Sparkles,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -18,6 +24,7 @@ import ErrorState from "../../components/common/ErrorState";
 import Modal from "../../components/common/Modal";
 import Pagination from "../../components/common/Pagination";
 import { getJobs, deleteJob, updateJob } from "../../services/jobService";
+import { motion, useReducedMotion } from "motion/react";
 
 // Redesign Phase 2 jobs workspace. Search, status tabs, department
 // filter, sorting, and pagination operate on the existing GET /jobs
@@ -42,6 +49,10 @@ function formatDate(value) {
 }
 
 export default function JobsList() {
+  const reduceMotion = useReducedMotion();
+  const rise = (delay = 0) =>
+    reduceMotion ? {} : { initial: { opacity: 0, y: 18 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.55, delay, ease: [0.22, 1, 0.36, 1] } };
+  const [viewMode, setViewMode] = useState("list");
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -175,18 +186,21 @@ export default function JobsList() {
 
   return (
     <section className="jobs-page" aria-label="Jobs">
-      <header className="page-header">
-        <div>
-          <p className="page-eyebrow">HERA / Recruitment Workspace</p>
+      <motion.header className="page-header jobs-hero" {...rise(0)}>
+        <span className="dashboard-hero-orb dashboard-hero-orb-a" aria-hidden="true" />
+        <span className="dashboard-hero-orb dashboard-hero-orb-b" aria-hidden="true" />
+        <span className="jobs-hero-icon" aria-hidden="true"><BriefcaseBusiness size={30} /></span>
+        <div className="jobs-hero-copy">
+          <p className="page-eyebrow">HERA · Recruitment Workspace</p>
           <h1>Jobs</h1>
           <p className="page-subtitle">
             Create, approve, publish, and manage recruitment roles.
           </p>
         </div>
-        <button type="button" className="btn btn-primary" onClick={() => navigate("/jobs/new")}>
-          <Plus size={16} aria-hidden="true" /> Create job
+        <button type="button" className="btn btn-primary jobs-hero-create" onClick={() => navigate("/jobs/new")}>
+          <Sparkles size={16} aria-hidden="true" /> Create Job
         </button>
-      </header>
+      </motion.header>
 
       {actionError && (
         <p className="form-error" role="alert">
@@ -205,7 +219,10 @@ export default function JobsList() {
               className={statusTab === tab.value ? "is-active" : ""}
               onClick={resetPage(() => setStatusTab(tab.value))}
             >
-              {tab.label} <span>{statusCounts[tab.value]}</span>
+              {statusTab === tab.value && (
+                <motion.span className="tab-active-pill" layoutId="jobs-tab-pill" transition={{ type: "spring", stiffness: 400, damping: 32 }} aria-hidden="true" />
+              )}
+              <span className="tab-label">{tab.label}</span> <span className="tab-count">{statusCounts[tab.value]}</span>
             </button>
           ))}
         </div>
@@ -248,6 +265,14 @@ export default function JobsList() {
               <option value="applicants">Most applicants</option>
             </select>
           </label>
+          <span className="jobs-view-toggle" role="group" aria-label="View mode">
+            <button type="button" aria-pressed={viewMode === "grid"} aria-label="Grid view" className={viewMode === "grid" ? "is-active" : ""} onClick={() => setViewMode("grid")}>
+              <LayoutGrid size={16} aria-hidden="true" />
+            </button>
+            <button type="button" aria-pressed={viewMode === "list"} aria-label="List view" className={viewMode === "list" ? "is-active" : ""} onClick={() => setViewMode("list")}>
+              <List size={16} aria-hidden="true" />
+            </button>
+          </span>
         </div>
       </div>
 
@@ -277,6 +302,37 @@ export default function JobsList() {
             Clear filters
           </button>
         </div>
+      ) : viewMode === "grid" ? (
+        <motion.div className="jobs-grid-view" {...rise(0.05)}>
+          {pageRows.map((job, i) => (
+            <motion.article
+              key={job.id}
+              className="panel jobs-card"
+              {...(reduceMotion ? {} : { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.5, delay: i * 0.06, ease: [0.22, 1, 0.36, 1] } })}
+            >
+              <div className="jobs-card-head">
+                <span className="jobs-title-icon" aria-hidden="true">{(job.title || "?").slice(0, 1).toUpperCase()}</span>
+                <Badge status={job.status} />
+              </div>
+              <h3>{job.title}</h3>
+              <p className="jobs-card-meta">
+                {[job.department, job.type, job.workMode].filter(Boolean).join(" · ") || "—"}
+              </p>
+              {job.location && <p className="jobs-card-meta"><MapPin size={13} aria-hidden="true" /> {job.location}</p>}
+              <div className="jobs-card-foot">
+                <span className="jobs-applicant-total"><UsersRound size={14} aria-hidden="true" /> {job.applicants ?? 0} applicants</span>
+                <span className={`pill public-status public-status-${job.publicationStatus || "unpublished"}`}>{job.publicationStatus || "unpublished"}</span>
+              </div>
+              <button type="button" className="btn btn-secondary jobs-card-open" onClick={() => navigate(`/jobs/${job.id}`)}>
+                <Eye size={14} aria-hidden="true" /> View job
+              </button>
+            </motion.article>
+          ))}
+          <div className="jobs-table-footer jobs-grid-footer">
+            <span>Showing {pageRows.length} of {filtered.length} job{filtered.length === 1 ? "" : "s"}{hasFilters ? " (filtered)" : ""}</span>
+            <Pagination total={filtered.length} pageSize={PAGE_SIZE} page={page} onPageChange={setPage} />
+          </div>
+        </motion.div>
       ) : (
         <div className="panel table-panel jobs-table-panel">
           <div className="table-wrap">
@@ -418,6 +474,20 @@ export default function JobsList() {
           </div>
         </div>
       )}
+
+      <motion.aside className="jobs-pro-tip" {...rise(0.16)}>
+        <span className="jobs-pro-tip-icon" aria-hidden="true"><Lightbulb size={19} /></span>
+        <div>
+          <strong>Pro Tip</strong>
+          <p>
+            Start from a LinkedIn import, an existing description, or let HERA draft the role with AI —
+            then approve the job profile before activating, so screening scores stay evidence-based.
+          </p>
+        </div>
+        <button type="button" className="jobs-pro-tip-link" onClick={() => navigate("/jobs/new")}>
+          Create a job →
+        </button>
+      </motion.aside>
 
       <Modal
         open={!!jobToDelete}

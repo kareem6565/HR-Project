@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import AnalyticsPage from "./AnalyticsPage";
 import { getAnalyticsSnapshot } from "../../services/analyticsService";
 import { getJobDistributionAnalytics } from "../../services/jobDistributionService";
@@ -8,6 +9,19 @@ vi.mock("../../services/analyticsService", () => ({
   getAnalyticsSnapshot: vi.fn(),
 }));
 vi.mock("../../services/jobDistributionService", () => ({ getJobDistributionAnalytics: vi.fn() }));
+vi.mock("../../services/jobService", () => ({
+  getJobs: vi.fn(async () => [
+    { id: "job-1", title: "Backend Engineer", department: "Engineering", applicants: 3 },
+    { id: "job-2", title: "Designer", department: "Design", applicants: 1 },
+  ]),
+}));
+vi.mock("../../services/dashboardService", () => ({
+  getDashboardOverview: vi.fn(async () => ({
+    recentApplications: [
+      { id: "app-1", candidateName: "Mariam Hassan", job: "Data Analyst", appliedAt: "2026-12-12T10:00:00Z", status: "advanced" },
+    ],
+  })),
+}));
 
 afterEach(() => {
   cleanup();
@@ -34,12 +48,16 @@ describe("Analytics page", () => {
       sources: [{ source: "linkedin", medium: "social", applications: 3 }],
     });
 
-    render(<AnalyticsPage />);
+    render(<MemoryRouter><AnalyticsPage /></MemoryRouter>);
 
-    expect(await screen.findByRole("heading", { name: "Analytics" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Recruitment Analytics" })).toBeTruthy();
     expect(screen.getByText("HERA · AI-ASSISTED, HR-LED")).toBeTruthy();
-    expect(screen.getByText("Applications created by week")).toBeTruthy();
-    expect(screen.getByText("Current application status")).toBeTruthy();
+    expect(screen.getByText("Applications Trend")).toBeTruthy();
+    expect(screen.getByText("Recent recruitment activity")).toBeTruthy();
+    expect(screen.getByText("Mariam Hassan")).toBeTruthy();
+    expect(screen.getByText(/Recruitment Funnel/)).toBeTruthy();
+    expect(screen.getByText("Department Performance")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Export Report/ })).toBeTruthy();
     expect(screen.getByText(/not stage-to-stage conversion rates/i)).toBeTruthy();
     expect(screen.getByText("Designer hiring")).toBeTruthy();
     expect(screen.getByText("12")).toBeTruthy();
@@ -51,8 +69,8 @@ describe("Analytics page", () => {
     getAnalyticsSnapshot.mockImplementation(async (range) => snapshot(range));
     getJobDistributionAnalytics.mockResolvedValue({ campaigns: [], sources: [] });
 
-    render(<AnalyticsPage />);
-    await screen.findByRole("heading", { name: "Analytics" });
+    render(<MemoryRouter><AnalyticsPage /></MemoryRouter>);
+    await screen.findByRole("heading", { name: "Recruitment Analytics" });
     fireEvent.click(screen.getByRole("button", { name: "Last 90 days" }));
 
     expect(await screen.findByText("Applications · last 90 days")).toBeTruthy();
@@ -70,7 +88,7 @@ describe("Analytics page", () => {
     });
     getJobDistributionAnalytics.mockResolvedValue({ campaigns: [], sources: [] });
 
-    render(<AnalyticsPage />);
+    render(<MemoryRouter><AnalyticsPage /></MemoryRouter>);
 
     expect(await screen.findByText("No application records were created in the last 30 days.")).toBeTruthy();
     expect(screen.getByText(/Status counts will appear when applications are created in this period/i)).toBeTruthy();
