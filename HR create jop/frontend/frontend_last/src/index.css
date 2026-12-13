@@ -12222,3 +12222,228 @@ th {
 .job-stage-distribution li { display: flex; justify-content: space-between; text-transform: capitalize; }
 .job-readiness { margin-top: 18px; border-top: 1px solid rgba(21,61,55,0.1); padding-top: 14px; }
 .job-readiness ul { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 7px; }
+
+/* ============================================================
+   HERA — Living Intelligence (Phase 1: design system)
+   Tokens, motion, surfaces, typography. Presentation only.
+   ============================================================ */
+:root {
+  --li-forest: #123a33;
+  --li-emerald: #1c5548;
+  --li-cream: #f6f1e5;
+  --li-ivory: #fffdf7;
+  --li-sage: #e3ecdf;
+  --li-gold: #c9a94e;
+  --li-gold-soft: #e8ddae;
+  --li-ink: #1c2b26;
+  --li-muted: #5d6f66;
+  --li-border: rgba(18, 58, 51, 0.12);
+  --li-shadow-sm: 0 1px 2px rgba(18,58,51,.05), 0 4px 14px rgba(18,58,51,.05);
+  --li-shadow-md: 0 2px 4px rgba(18,58,51,.06), 0 14px 34px rgba(18,58,51,.09);
+  --li-shadow-lg: 0 24px 60px rgba(18,58,51,.16);
+  --li-radius: 20px;
+  --li-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --li-ease-spring: cubic-bezier(0.22, 1.2, 0.36, 1);
+  --li-dur-fast: 160ms;
+  --li-dur: 320ms;
+  --li-dur-slow: 560ms;
+}
+
+/* Atmospheric canvas: organic light, no animated decoration behind cards */
+body {
+  background:
+    radial-gradient(1100px 520px at 85% -10%, rgba(201,169,78,.14), transparent 60%),
+    radial-gradient(900px 600px at -10% 0%, rgba(120,160,130,.16), transparent 55%),
+    linear-gradient(180deg, var(--li-cream), #f1ead9 55%, #efe7d3);
+  color: var(--li-ink);
+}
+
+/* Editorial typography */
+.page-header h1, .dashboard-hero h1, .analytics-hero h1, .jobs-hero h1,
+.screening-hero h1, .sourcing-hero-banner h1, .review-hero h1,
+.job-form-hero h1, .schedule-hero h1 {
+  letter-spacing: -0.028em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+.page-eyebrow, .eyebrow { letter-spacing: 0.14em; }
+.dashboard-stat-value, .stat-card strong { font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+
+/* Tactile surfaces */
+.panel, .stat-card, .dashboard-stat-card {
+  border: 1px solid var(--li-border);
+  border-radius: var(--li-radius);
+  background: linear-gradient(180deg, var(--li-ivory), #fff);
+  box-shadow: var(--li-shadow-sm);
+  transition: transform var(--li-dur) var(--li-ease), box-shadow var(--li-dur) var(--li-ease), border-color var(--li-dur) var(--li-ease);
+}
+.stat-card:hover, .dashboard-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--li-shadow-md);
+  border-color: rgba(201,169,78,.45);
+}
+
+/* Buttons: deliberate feedback */
+.btn, .primary, button.primary {
+  transition: transform var(--li-dur-fast) var(--li-ease), box-shadow var(--li-dur-fast) var(--li-ease),
+    background-color var(--li-dur-fast) var(--li-ease), border-color var(--li-dur-fast) var(--li-ease);
+}
+.btn:hover:not(:disabled), .primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: var(--li-shadow-sm); }
+.btn:active:not(:disabled), .primary:active:not(:disabled) { transform: scale(0.97); box-shadow: none; }
+.btn:disabled, .primary:disabled { cursor: not-allowed; opacity: .55; }
+
+/* Clear keyboard focus everywhere */
+:focus-visible {
+  outline: 2px solid var(--li-gold);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Inputs */
+input, select, textarea {
+  transition: border-color var(--li-dur-fast) var(--li-ease), box-shadow var(--li-dur-fast) var(--li-ease);
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--li-emerald);
+  box-shadow: 0 0 0 3px rgba(28,85,72,.14);
+  outline: none;
+}
+
+/* Tables: calm rows, clear hover */
+tbody tr { transition: background-color var(--li-dur-fast) var(--li-ease); }
+tbody tr:hover { background: rgba(227,236,223,.45); }
+
+/* Sidebar: cinematic depth + signature gold thread */
+.sidebar, .app-sidebar {
+  background:
+    radial-gradient(420px 300px at 20% -5%, rgba(201,169,78,.18), transparent 60%),
+    linear-gradient(180deg, #0e2f2a, #123a33 45%, #0c2a25);
+}
+.nav-link { transition: background-color var(--li-dur-fast) var(--li-ease), color var(--li-dur-fast) var(--li-ease), transform var(--li-dur-fast) var(--li-ease); }
+.nav-link:hover { transform: translateX(2px); }
+[dir="rtl"] .nav-link:hover { transform: translateX(-2px); }
+
+/* Hero signature: connected-growth rings (subtle, static) */
+.dashboard-hero, .analytics-hero, .jobs-hero, .screening-hero,
+.sourcing-hero-banner, .review-hero, .job-form-hero, .schedule-hero {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(201,169,78,.35);
+  box-shadow: var(--li-shadow-md);
+}
+.dashboard-hero::after, .analytics-hero::after, .jobs-hero::after, .screening-hero::after,
+.sourcing-hero-banner::after, .review-hero::after, .job-form-hero::after, .schedule-hero::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: -70px;
+  top: -110px;
+  width: 280px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid rgba(201,169,78,.4);
+  box-shadow: 0 0 0 34px rgba(201,169,78,.07), 0 0 0 78px rgba(28,85,72,.06), 0 0 0 130px rgba(201,169,78,.04);
+  pointer-events: none;
+}
+
+/* Empty / loading states: gentle breathing mark */
+.empty-state img, .empty-state svg { animation: li-breathe 4.5s ease-in-out infinite; }
+@keyframes li-breathe { 0%,100% { transform: scale(1); opacity: .92; } 50% { transform: scale(1.035); opacity: 1; } }
+
+/* Dialogs/drawers entrance */
+.modal, .dialog, [role="dialog"] { animation: li-rise var(--li-dur) var(--li-ease-spring); }
+@keyframes li-rise { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+
+/* Chips & badges */
+.chip, .badge, .pill { transition: transform var(--li-dur-fast) var(--li-ease), background-color var(--li-dur-fast) var(--li-ease); }
+.chip:hover { transform: translateY(-1px); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .stat-card:hover, .dashboard-stat-card:hover, .nav-link:hover, .btn:hover:not(:disabled) { transform: none; }
+}
+
+/* Living Intelligence Phase 2 — Dashboard flagship + page art direction */
+@font-face {
+  font-family: "Fraunces";
+  src: url("/fonts/fraunces-latin.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+:root { --li-serif: "Fraunces", Georgia, "Times New Roman", serif; --li-gold-bright: #d9b95c; }
+
+/* Serif display headings only */
+.dashboard-hero h1, .jobs-hero h1, .analytics-hero h1, .screening-hero h1,
+.sourcing-hero-banner h1, .review-hero h1, .job-form-hero h1, .schedule-hero h1,
+.page-header h1 {
+  font-family: var(--li-serif);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+/* Dashboard: dark cinematic hero */
+.dashboard-hero {
+  background:
+    radial-gradient(700px 380px at 88% -20%, rgba(217,185,92,.32), transparent 60%),
+    radial-gradient(560px 420px at 8% 120%, rgba(64,140,110,.35), transparent 60%),
+    linear-gradient(118deg, #0b2923, #123a33 52%, #1c5548);
+  border-color: rgba(217,185,92,.45);
+  color: #f3ecd9;
+  padding: clamp(30px, 4vw, 48px);
+}
+.dashboard-hero h1 { color: #fdf8ea; font-size: clamp(34px, 4.6vw, 54px); }
+.dashboard-hero p, .dashboard-hero .page-subtitle { color: rgba(243,236,217,.82); }
+.dashboard-hero .page-eyebrow, .dashboard-hero .eyebrow { color: var(--li-gold-bright); }
+.dashboard-hero::after {
+  width: 380px; top: -150px; inset-inline-end: -90px;
+  border-color: rgba(217,185,92,.65);
+  box-shadow: 0 0 0 44px rgba(217,185,92,.10), 0 0 0 102px rgba(217,185,92,.06), 0 0 0 172px rgba(217,185,92,.035);
+}
+.dashboard-hero .btn, .dashboard-hero .primary {
+  background: linear-gradient(135deg, var(--li-gold-bright), var(--li-gold));
+  color: #123a33; border: none; font-weight: 750;
+}
+
+/* Jobs: editorial list, gold-thread cards */
+.jobs-hero { background: linear-gradient(118deg, #f3ecd9, #e9e4cd 55%, #dfe9dc); }
+.jobs-card { border-top: 3px solid var(--li-gold); }
+.jobs-card:hover { transform: translateY(-3px); box-shadow: var(--li-shadow-md); }
+.jobs-pro-tip { border: 1px solid rgba(217,185,92,.55); background: linear-gradient(120deg, #fbf4dc, #f3ecd9); }
+
+/* Candidates: directory refinement */
+.candidates-page .page-header h1 { font-size: clamp(30px, 3.6vw, 42px); }
+.candidates-page .mini-avatar {
+  background: linear-gradient(135deg, var(--li-emerald), var(--li-forest));
+  color: var(--li-gold-soft); border: 1px solid rgba(217,185,92,.5);
+}
+.candidates-page .skill-preview span { border: 1px solid rgba(28,85,72,.18); background: rgba(227,236,223,.7); }
+
+/* Applications: premium pipeline */
+.applications-page .page-header h1 { font-size: clamp(30px, 3.6vw, 42px); }
+.applications-pipeline-column {
+  background: linear-gradient(180deg, rgba(255,253,247,.9), rgba(246,241,229,.75));
+  border: 1px solid var(--li-border); border-radius: 18px;
+}
+.applications-pipeline-column > header h3 { font-family: var(--li-serif); letter-spacing: 0; }
+.applications-pipeline-card {
+  border: 1px solid var(--li-border); border-radius: 16px; background: #fff;
+  box-shadow: var(--li-shadow-sm);
+  transition: transform var(--li-dur) var(--li-ease), box-shadow var(--li-dur) var(--li-ease), border-color var(--li-dur) var(--li-ease);
+}
+.applications-pipeline-card:hover { transform: translateY(-2px); box-shadow: var(--li-shadow-md); border-color: rgba(217,185,92,.6); }
+.applications-attention-grid button { border-color: rgba(217,185,92,.6); }
+.dashboard-organic .dashboard-hero {
+  background:
+    radial-gradient(700px 380px at 88% -20%, rgba(217,185,92,.32), transparent 60%),
+    radial-gradient(560px 420px at 8% 120%, rgba(64,140,110,.35), transparent 60%),
+    linear-gradient(118deg, #0b2923, #123a33 52%, #1c5548);
+  border-color: rgba(217,185,92,.45);
+  color: #f3ecd9;
+}
+.dashboard-organic .dashboard-hero h1 { color: #fdf8ea; }
+.dashboard-organic .dashboard-hero p { color: rgba(243,236,217,.85); }
+.dashboard-organic .dashboard-hero .page-subtitle { color: rgba(243,236,217,.88); }
+.dashboard-organic .dashboard-hero .page-eyebrow { color: var(--li-gold-bright); }
