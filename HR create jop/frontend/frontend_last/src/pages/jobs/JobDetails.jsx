@@ -375,7 +375,7 @@ export default function JobDetails() {
   }, [id, loadAttempt]);
 
   useEffect(() => {
-    if (!["candidates", "matching", "activity"].includes(activeTab) || jobApplications !== null) return;
+    if (jobApplications !== null) return;
     let active = true;
     setApplicationsError(false);
     getApplications({ job_id: id, page: 1, page_size: 100 })
@@ -628,8 +628,9 @@ export default function JobDetails() {
         </button>
         <div className="job-details-toolbar-tools">
         <div className="job-details-statuses" role="group" aria-label="Job status">
-          <Badge status={job.status} />
-          <span className={`pill public-status public-status-${publicStatus}`}>Public: {publicStatus}</span>
+          <span className="job-status-group"><small>Internal</small><Badge status={job.status} /></span>
+          <span className="job-status-group"><small>Public</small><span className={`pill public-status public-status-${publicStatus}`}>{publicStatus}</span></span>
+          <span className="job-status-group"><small>Job Profile</small><span className="pill">{approvedProfile ? "Approved" : draftProfile ? "Needs approval" : "Not extracted"}</span></span>
         </div>
         <div className="job-details-actions">
           {publicStatus !== "published" && (
@@ -828,6 +829,25 @@ export default function JobDetails() {
               <span>Applicants</span>
               <strong><Users size={15} aria-hidden="true" /> {job.applicants} candidates applied</strong>
             </div>
+          </div>
+          {Array.isArray(jobApplications) && jobApplications.length > 0 && (
+            <ul className="job-stage-distribution" aria-label="Applicants by hiring stage">
+              {Object.entries(jobApplications.reduce((acc, a) => { const k = a.pipelineStage || "screening"; acc[k] = (acc[k] || 0) + 1; return acc; }, {}))
+                .map(([stage, count]) => (
+                  <li key={stage}><span>{stage.replace("_", " ")}</span><strong>{count}</strong></li>
+                ))}
+            </ul>
+          )}
+          <div className="job-readiness">
+            <p className="eyebrow">JOB READINESS</p>
+            <ul>
+              <li>{job.title && job.department && job.location ? "✓" : "○"} Core fields (title, department, location)</li>
+              <li>{description ? "✓" : "○"} Job description available</li>
+              <li>{job.requirements?.length ? "✓" : "○"} Requirements listed</li>
+              <li>{approvedProfile ? "✓" : "○"} Job Profile approved{approvedProfile ? "" : " — review in the Job Profile tab"}</li>
+              <li>{publicStatus === "published" ? "✓" : "○"} Published publicly{publicStatus === "published" ? "" : " — publishing is separate from approval"}</li>
+            </ul>
+            <p className="muted-note">Checklist from verified job data; official approval and publication states are shown above.</p>
           </div>
         </div>
       </div>

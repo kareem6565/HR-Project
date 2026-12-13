@@ -112,7 +112,7 @@ describe("JobDetails", () => {
     expect(screen.getByRole("button", { name: "Close public job" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Edit Senior Engineer" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete Senior Engineer" })).toBeInTheDocument();
-    expect(screen.getByText("Public: published")).toBeInTheDocument();
+    expect(screen.getByText("published")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Job status" })).toBeInTheDocument();
   });
 
