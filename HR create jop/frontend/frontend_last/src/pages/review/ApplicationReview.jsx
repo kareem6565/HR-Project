@@ -43,6 +43,7 @@ import { formatScore, parseScore } from "../../utils/score";
 import { BAND_CONFIG } from "../../components/common/ScoreBadge";
 import { getApplicationStatusGroup } from "../../utils/applicationStatus";
 import useCountUp from "../../hooks/useCountUp";
+import { motion, useReducedMotion } from "motion/react";
 import { createCandidateInterviewInvitation } from "../../services/interviewService";
 import GitHubEvidencePanel from "../../components/review/GitHubEvidencePanel";
 import PipelineStagePanel from "../../components/review/PipelineStagePanel";
@@ -445,13 +446,35 @@ export default function ApplicationReview() {
         </div>
       )}
 
-      <header className="page-header">
-        <div>
-          <p className="page-eyebrow">HERA / Recruitment Workspace</p>
-          <h1>Application review</h1>
-          <p className="page-subtitle">Review the candidate's evidence and make a clear, auditable human decision.</p>
+      <motion.header
+        className="page-header review-hero"
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <span className="dashboard-hero-orb dashboard-hero-orb-a" aria-hidden="true" />
+        <span className="dashboard-hero-orb dashboard-hero-orb-b" aria-hidden="true" />
+        <div className="review-hero-copy">
+          <p className="page-eyebrow">HERA · Application Review</p>
+          <h1>Application Review</h1>
+          <p className="page-subtitle">Review candidate details, compare with job requirements, and take action.</p>
         </div>
-      </header>
+        <ol className="review-stepper" aria-label="Hiring stage">
+          {[["review", "Review"], ["interview", "Interview"], ["offer", "Offer"], ["hired", "Hire"]].map(([stage, label], index, stages) => {
+            const order = ["screening", "review", "interview", "offer", "hired"];
+            const current = order.indexOf(application.pipeline_stage || "screening");
+            const stepIndex = order.indexOf(stage);
+            const state = stepIndex < current ? "is-done" : stepIndex === current || (current <= 1 && index === 0) ? "is-active" : "";
+            return (
+              <li key={stage} className={state} aria-current={state === "is-active" ? "step" : undefined}>
+                <span className="review-step-dot">{state === "is-done" ? <CheckCircle2 size={15} aria-hidden="true" /> : index + 1}</span>
+                <span>{label}</span>
+                {index < stages.length - 1 && <span className="review-step-line" aria-hidden="true" />}
+              </li>
+            );
+          })}
+        </ol>
+      </motion.header>
 
       <div className="review-summary-shell application-review-overview">
       <header className="review-workspace-heading" aria-labelledby="review-candidate-name">
@@ -464,14 +487,48 @@ export default function ApplicationReview() {
               .slice(0, 2)}
           </div>
           <div>
-            <p className="eyebrow">APPLICATION REVIEW</p>
             <h2 id="review-candidate-name" dir="auto">{candidate?.name || "Candidate"}</h2>
             <p className="review-role-line">
               Applied for <strong dir="auto">{job?.title || "Role not available"}</strong>
             </p>
           </div>
         </div>
-        <span className="review-human-authority">Final hiring decisions remain with HR.</span>
+        <div className="review-match-card">
+          <span className="review-match-label">Match Score</span>
+          {hasEvaluation && score !== null ? (
+            <>
+              <span
+                className="review-match-ring"
+                role="img"
+                aria-label={`AI match score ${Math.round(score)} out of 100`}
+                style={{ background: `conic-gradient(#1e7a4f ${Math.min(100, Math.max(0, score))}%, var(--hera-sage) 0)` }}
+              >
+                <span><strong><ScoreReveal score={score} /></strong></span>
+              </span>
+              <span className="review-match-verdict">
+                <CheckCircle2 size={16} aria-hidden="true" />
+                <span>
+                  <strong>AI advisory match</strong>
+                  <small>Evidence-based; HR decides.</small>
+                </span>
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="review-match-ring is-empty" role="img" aria-label="AI match score not available yet">
+                <span><strong>—</strong></span>
+              </span>
+              <span className="review-match-verdict">
+                <Sparkles size={16} aria-hidden="true" />
+                <span>
+                  <strong>Not scored yet</strong>
+                  <small>Run AI evaluation below to score against requirements.</small>
+                </span>
+              </span>
+            </>
+          )}
+          <span className="review-human-authority">Final hiring decisions remain with HR.</span>
+        </div>
       </header>
 
       {/* ===== Status Strip Summary ===== */}

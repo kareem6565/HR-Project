@@ -70,6 +70,10 @@ function renderForm(initialPath = "/jobs/new") {
   );
 }
 
+async function goStep(user, label) {
+  await user.click(screen.getByRole("button", { name: new RegExp(`^\\d+ ${label}$`) }));
+}
+
 function formChips(container) {
   return container.querySelector("form").querySelectorAll(".ai-chip").length;
 }
@@ -122,6 +126,7 @@ describe("JobForm AI-assisted creation", () => {
     });
     renderForm();
     const user = userEvent.setup();
+    await goStep(user, "Description & Requirements");
 
     await user.click(screen.getByRole("button", { name: "Import from LinkedIn" }));
     await user.type(
@@ -136,6 +141,7 @@ describe("JobForm AI-assisted creation", () => {
     expect(screen.getByLabelText("Source seniority")).toHaveValue("Mid-Senior level");
 
     await user.click(screen.getByLabelText(/I reviewed these source details/));
+    await goStep(user, "Review & Save");
     await user.click(screen.getByRole("button", { name: "Save Draft" }));
 
     await waitFor(() => expect(createJob).toHaveBeenCalledWith(
@@ -170,6 +176,7 @@ describe("JobForm AI-assisted creation", () => {
     });
     renderForm();
     const user = userEvent.setup();
+    await goStep(user, "Description & Requirements");
 
     await user.click(screen.getByRole("button", { name: "Import from LinkedIn" }));
     await user.type(
@@ -184,6 +191,7 @@ describe("JobForm AI-assisted creation", () => {
     expect(screen.getByText(/Add a concise overview/)).toBeInTheDocument();
 
     await user.click(screen.getByLabelText(/I reviewed these source details/));
+    await goStep(user, "Review & Save");
     await user.click(screen.getByRole("button", { name: "Save Draft" }));
 
     await waitFor(() => expect(createJobProfile).toHaveBeenCalledWith("job-1", expect.objectContaining({
@@ -196,6 +204,7 @@ describe("JobForm AI-assisted creation", () => {
     startLinkedInJobImport.mockRejectedValue({ response: { data: { detail: "Import disabled" } } });
     renderForm();
     const user = userEvent.setup();
+    await goStep(user, "Description & Requirements");
 
     await user.click(screen.getByRole("button", { name: "Import from LinkedIn" }));
     await user.type(
@@ -212,6 +221,7 @@ describe("JobForm AI-assisted creation", () => {
   test("sends only the raw description to the auto-fill endpoint", async () => {
     renderForm();
     const user = userEvent.setup();
+    await goStep(user, "Description & Requirements");
 
     await user.type(
       screen.getByLabelText(/Description/),
@@ -228,6 +238,7 @@ describe("JobForm AI-assisted creation", () => {
   test("fills empty fields from HERA suggestions and tags them with an AI chip", async () => {
     const { container } = renderForm();
     const user = userEvent.setup();
+    await goStep(user, "Description & Requirements");
 
     await user.type(
       screen.getByLabelText(/Description/),
@@ -250,6 +261,7 @@ describe("JobForm AI-assisted creation", () => {
   test("does not overwrite fields the user already typed", async () => {
     renderForm();
     const user = userEvent.setup();
+    await goStep(user, "Description & Requirements");
 
     await user.type(screen.getByLabelText(/Job Title/), "My Custom Title");
     await user.type(
@@ -266,6 +278,7 @@ describe("JobForm AI-assisted creation", () => {
   test("editing an AI-suggested field clears its AI chip", async () => {
     const { container } = renderForm();
     const user = userEvent.setup();
+    await goStep(user, "Description & Requirements");
 
     await user.type(
       screen.getByLabelText(/Description/),
@@ -284,6 +297,7 @@ describe("JobForm AI-assisted creation", () => {
     suggestJobDraft.mockRejectedValue(new Error("Network down"));
     const { container } = renderForm();
     const user = userEvent.setup();
+    await goStep(user, "Description & Requirements");
 
     await user.type(
       screen.getByLabelText(/Description/),
@@ -309,6 +323,7 @@ describe("JobForm AI-assisted creation", () => {
     });
     renderForm();
     const user = userEvent.setup();
+    await goStep(user, "Description & Requirements");
 
     await user.type(screen.getByLabelText(/Description/), "A vague listing");
     await user.click(screen.getByRole("button", { name: /Suggest fields with HERA/ }));
@@ -322,6 +337,7 @@ describe("JobForm AI-assisted creation", () => {
     suggestJobDraft.mockReturnValue(new Promise((resolve) => { resolveSuggestion = resolve; }));
     renderForm();
     const user = userEvent.setup();
+    await goStep(user, "Description & Requirements");
 
     await user.type(screen.getByLabelText(/Description/), "Backend Engineer role");
     await user.click(screen.getByRole("button", { name: /Suggest fields with HERA/ }));
@@ -338,6 +354,7 @@ describe("JobForm AI-assisted creation", () => {
     suggestJobDraft.mockReturnValue(new Promise((resolve) => { resolveSuggestion = resolve; }));
     renderForm();
     const user = userEvent.setup();
+    await goStep(user, "Description & Requirements");
     const description = screen.getByLabelText(/Description/);
 
     await user.type(description, "Old role details");
@@ -353,6 +370,7 @@ describe("JobForm AI-assisted creation", () => {
   test("preserves an explicitly selected Full-time employment type", async () => {
     renderForm();
     const user = userEvent.setup();
+    await goStep(user, "Description & Requirements");
     const employmentType = screen.getByLabelText(/Employment Type/);
 
     await user.selectOptions(employmentType, "Part-time");
@@ -367,6 +385,7 @@ describe("JobForm AI-assisted creation", () => {
   test("explains when all fillable fields already have values", async () => {
     renderForm();
     const user = userEvent.setup();
+    await goStep(user, "Description & Requirements");
     await user.type(screen.getByLabelText(/Job Title/), "Backend Engineer");
     await user.type(screen.getByLabelText(/Department/), "Engineering");
     await user.type(screen.getByLabelText(/Location/), "Remote");
@@ -386,9 +405,11 @@ describe("JobForm AI-assisted creation", () => {
     extractJobProfile.mockResolvedValue({ profile_id: "profile-1" });
     renderForm();
     const user = userEvent.setup();
+    await goStep(user, "Description & Requirements");
 
     await user.type(screen.getByLabelText(/Job Title/), "Backend Engineer");
     await user.type(screen.getByLabelText(/Description/), "Build APIs in Python.");
+    await goStep(user, "Review & Save");
     await user.click(screen.getByRole("button", { name: "Save Draft" }));
 
     await waitFor(() =>
@@ -404,9 +425,11 @@ describe("JobForm AI-assisted creation", () => {
     createJobProfile.mockResolvedValue({ id: "profile-manual", status: "draft" });
     renderForm();
     const user = userEvent.setup();
+    await goStep(user, "Description & Requirements");
     await user.type(screen.getByLabelText(/Job Title/), "Backend Engineer");
     await user.type(screen.getByLabelText(/Description/), "Build reliable services.");
     await user.click(screen.getByRole("button", { name: "Review fields as a structured profile" }));
+    await goStep(user, "Review & Save");
     await user.click(screen.getByRole("button", { name: "Save Draft" }));
 
     await waitFor(() => expect(createJobProfile).toHaveBeenCalledWith("job-manual", expect.objectContaining({
@@ -421,12 +444,14 @@ describe("JobForm AI-assisted creation", () => {
     createJobProfile.mockResolvedValue({ id: "profile-ai", status: "draft" });
     renderForm();
     const user = userEvent.setup();
+    await goStep(user, "Description & Requirements");
 
     await user.type(screen.getByLabelText(/Job Title/), "Backend Engineer");
     await user.type(screen.getByLabelText(/Department/), "Engineering");
     await user.click(screen.getByRole("button", { name: "Generate with AI" }));
     await user.click(screen.getByRole("button", { name: "Generate draft with HERA" }));
     expect(await screen.findByLabelText("Job overview")).toHaveValue("Build reliable backend services.");
+    await goStep(user, "Review & Save");
     await user.click(screen.getByRole("button", { name: "Save Draft" }));
 
     await waitFor(() => expect(createJobProfile).toHaveBeenCalledWith("job-ai", expect.objectContaining({
@@ -455,11 +480,13 @@ describe("JobForm AI-assisted creation", () => {
     });
     renderForm();
     const user = userEvent.setup();
+    await goStep(user, "Description & Requirements");
     const source = "Backend Engineer\nPreferred: Kubernetes";
 
     await user.click(screen.getByRole("button", { name: "Paste existing description" }));
     await user.type(screen.getByLabelText("Existing description"), source);
     await user.click(screen.getByRole("button", { name: "Structure pasted description" }));
+    await goStep(user, "Review & Save");
     await user.click(screen.getByRole("button", { name: "Save Draft" }));
 
     await waitFor(() => expect(buildJobDescription).toHaveBeenCalledWith(expect.objectContaining({
@@ -494,6 +521,7 @@ describe("JobForm AI-assisted creation", () => {
       });
     renderForm();
     const user = userEvent.setup();
+    await goStep(user, "Description & Requirements");
     await user.type(screen.getByLabelText(/Job Title/), "Backend Engineer");
     await user.type(screen.getByLabelText(/Department/), "Engineering");
     await user.click(screen.getByRole("button", { name: "Generate with AI" }));
@@ -518,9 +546,11 @@ describe("JobForm AI-assisted creation", () => {
     createJob.mockResolvedValue({ id: "job-abc" });
     renderForm();
     const user = userEvent.setup();
+    await goStep(user, "Description & Requirements");
 
     await user.type(screen.getByLabelText(/Job Title/), "Backend Engineer");
     await user.type(screen.getByLabelText(/Description/), "Build APIs in Python.");
+    await goStep(user, "Review & Save");
     await user.click(screen.getByRole("button", { name: "Save Draft" }));
 
     await waitFor(() => expect(createJob).toHaveBeenCalledTimes(1));
@@ -551,10 +581,12 @@ describe("JobForm AI-assisted creation", () => {
     createJob.mockResolvedValue({ id: "job-file" });
     renderForm();
     const user = userEvent.setup();
+    await goStep(user, "Description & Requirements");
     const file = new File(["job text"], "role.pdf", { type: "application/pdf" });
 
     await user.type(screen.getByLabelText(/Job Title/), "Backend Engineer");
     await user.upload(screen.getByLabelText(/Job description file/i), file);
+    await goStep(user, "Review & Save");
     await user.click(screen.getByRole("button", { name: "Save Draft" }));
 
     await waitFor(() => expect(uploadJobSourceFile).toHaveBeenCalledWith("job-file", file));
@@ -582,6 +614,7 @@ renderForm("/jobs/job-1/edit");
     const user = userEvent.setup();
 
     expect(await screen.findByLabelText(/Job Title/)).toHaveValue("Existing Role");
+    await goStep(user, "Description & Requirements");
     expect(screen.getByRole("button", { name: "Analyze with HERA" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Analyze with HERA" }));

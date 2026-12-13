@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { BriefcaseBusiness, ClipboardPaste, FileUp, Sparkles, PenLine, ShieldCheck } from "lucide-react";
+import { ArrowLeft, BriefcaseBusiness, Check, ClipboardPaste, Eye, FileUp, Lightbulb, MapPin, Sparkles, PenLine, ShieldCheck } from "lucide-react";
+import { motion } from "motion/react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   createJob,
@@ -125,6 +126,8 @@ export default function JobForm() {
   const [fillError, setFillError] = useState("");
   const [aiFields, setAiFields] = useState(() => new Set());
   const [creationMethod, setCreationMethod] = useState("manual");
+  const [wizardStep, setWizardStep] = useState(1);
+  const [stepError, setStepError] = useState("");
   const [pastedDescription, setPastedDescription] = useState("");
   const [builderStatus, setBuilderStatus] = useState("idle");
   const [builderError, setBuilderError] = useState("");
@@ -702,28 +705,59 @@ export default function JobForm() {
       ? "HERA is reading the description..."
       : "Suggest fields with HERA";
 
+  const completionFields = [job.title, job.department, job.location, job.type, job.workMode, job.experience, job.description, job.requirementsText, job.requiredSkillsText];
+  const completion = Math.round((completionFields.filter((v) => String(v || "").trim()).length / completionFields.length) * 100);
+  const WIZARD_STEPS = ["Job Basics", "Description & Requirements", "Hiring Configuration", "Review & Save"];
+  const goNext = () => {
+    if (wizardStep === 1 && !job.title.trim()) { setStepError("Add a job title to continue."); return; }
+    setStepError(""); setWizardStep((n) => Math.min(4, n + 1));
+  };
+  const goBack = () => { setStepError(""); setWizardStep((n) => Math.max(1, n - 1)); };
+
   return (
     <section className="content-grid job-form-grid">
-      <div className="panel job-form-panel">
-        <div className="job-form-page-heading">
-          <div>
-            <p className="eyebrow">JOB {isEdit ? "EDIT" : "SETUP"}</p>
-            <h1>{isEdit ? "Edit Job" : "Create a vacancy"}</h1>
-            <p>Build a clear, structured role profile. Your changes stay in draft until HR review.</p>
-          </div>
-          <span className="job-draft-indicator"><ShieldCheck size={16} aria-hidden="true" /> Draft workflow</span>
+      <button type="button" className="back job-form-back" onClick={() => navigate("/jobs")}>
+        <ArrowLeft size={16} aria-hidden="true" /> Back to Jobs
+      </button>
+      <motion.header
+        className="job-form-hero"
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <span className="dashboard-hero-orb dashboard-hero-orb-a" aria-hidden="true" />
+        <span className="dashboard-hero-orb dashboard-hero-orb-b" aria-hidden="true" />
+        <span className="jobs-hero-icon" aria-hidden="true"><BriefcaseBusiness size={30} /></span>
+        <div>
+          <h1>{isEdit ? "Edit Job" : "Create a vacancy"}</h1>
+          <p>Fill in the details below to {isEdit ? "update this job" : "create a new job and start receiving applications"}. It stays a draft until its profile is approved.</p>
         </div>
-
-        <nav className="job-steps" aria-label="Job creation steps">
+        <span className="job-draft-indicator"><ShieldCheck size={16} aria-hidden="true" /> Draft workflow</span>
+      </motion.header>
+      <div className="job-form-layout">
+      <div className="panel job-form-panel">
+        <nav className="job-wizard-progress" aria-label="Job creation steps">
           <ol>
-            <li><a href="#job-start"><span>1</span> Start</a></li>
-            <li><a href="#job-description"><span>2</span> Description &amp; requirements</a></li>
-            <li><a href="#job-details"><span>3</span> Job basics</a></li>
-            <li><a href="#job-review"><span>4</span> Review &amp; save</a></li>
+            {WIZARD_STEPS.map((label, i) => {
+              const n = i + 1;
+              return (
+                <li key={label} className={n === wizardStep ? "is-current" : n < wizardStep ? "is-done" : ""}>
+                  <button type="button" onClick={() => { setStepError(""); setWizardStep(n); }}
+                    aria-current={n === wizardStep ? "step" : undefined}>
+                    <span>{n < wizardStep ? <Check size={13} aria-hidden="true" /> : n}</span> {label}
+                  </button>
+                </li>
+              );
+            })}
           </ol>
-          <p>Work through each section in order, or jump to the part you need. Nothing is published from this form — the job stays a draft until its profile is approved.</p>
+          <div className="job-wizard-bar" role="progressbar" aria-valuenow={completion} aria-valuemin="0" aria-valuemax="100" aria-label="Form completion">
+            <span style={{ width: `${completion}%` }} />
+          </div>
+          <p>{completion}% complete · Nothing is published from this form — the job stays a draft until its profile is approved.</p>
         </nav>
+        {stepError && <p className="hera-note hera-error" role="alert">{stepError}</p>}
 
+        <div hidden={wizardStep !== 2} className="job-wizard-step">
         {!isEdit && <div className="job-form-step-heading" id="job-start">
           <span className="job-form-step-number" aria-hidden="true">1</span>
           <div><h4>Choose how to start</h4><p>Select one approach. You can review and edit everything before saving.</p></div>
@@ -996,7 +1030,9 @@ export default function JobForm() {
             {analyzError}
           </p>
         )}
+        </div>
         <form className="job-form-fields" id="job-details" onSubmit={onSubmit}>
+          <div hidden={wizardStep !== 1} className="job-wizard-step job-wizard-fields">
           <h3 className="job-form-section-title">Job basics</h3>
           <label>
             Job Title
@@ -1073,6 +1109,8 @@ export default function JobForm() {
               placeholder="e.g. 2+ years"
             />
           </label>
+          </div>
+          <div hidden={wizardStep !== 2} className="job-wizard-step job-wizard-fields">
           <h3 className="job-form-section-title">Description &amp; requirements</h3>
           <label>
             Description (original job listing text)
@@ -1130,6 +1168,13 @@ export default function JobForm() {
               placeholder="C#, .NET, SQL Server, Docker"
             />
           </label>
+          </div>
+          <div hidden={wizardStep !== 3} className="job-wizard-step job-wizard-fields">
+          <details className="job-advanced-options" open>
+            <summary>
+              <span><strong>Additional options</strong><small>Hiring configuration and listing source — optional, expand when needed.</small></span>
+            </summary>
+            <div className="job-advanced-body">
           <h3 className="job-form-section-title">Hiring configuration</h3>
           <label>
             Advisory pre-ranking
@@ -1155,16 +1200,29 @@ export default function JobForm() {
               I reviewed these source details. This records my review; HERA has not verified the link or listing status.
             </label>
           </fieldset>
+            </div>
+          </details>
+          </div>
+          <div hidden={wizardStep !== 4} className="job-wizard-step job-wizard-fields">
           <section className="job-review-summary" id="job-review" aria-labelledby="job-review-title">
             <h3 id="job-review-title">Review &amp; save</h3>
-            <dl>
-              <div><dt>Title</dt><dd>{job.title || "Not set yet"}</dd></div>
-              <div><dt>Department</dt><dd>{job.department || "Not set yet"}</dd></div>
-              <div><dt>Location</dt><dd>{job.location || "Not set yet"}</dd></div>
-              <div><dt>Employment type</dt><dd>{job.type}{job.workMode ? ` · ${job.workMode}` : ""}</dd></div>
-              <div><dt>Required skills</dt><dd>{job.requiredSkillsText || "None listed yet"}</dd></div>
-              <div><dt>Status after saving</dt><dd>Draft — activation follows job profile approval</dd></div>
+            <p className="job-review-line">
+              <strong dir="auto">{job.title || "Untitled role"}</strong>
+              {[job.department, job.location, job.type, job.workMode].filter(Boolean).map((part) => ` · ${part}`).join("")}
+              {job.requiredSkillsText.trim() ? ` · Skills: ${job.requiredSkillsText}` : " · No skills listed yet"}
+              {" · "}Draft — activation follows job profile approval.
+            </p>
+            <dl className="job-review-details">
+              <div><dt>Experience</dt><dd>{job.experience || "Not set"}</dd></div>
+              <div><dt>Description</dt><dd>{job.description ? `${job.description.slice(0, 220)}${job.description.length > 220 ? "…" : ""}` : "Not set yet"}</dd></div>
+              <div><dt>Requirements</dt><dd>{job.requirementsText || "Not set yet"}</dd></div>
+              <div><dt>Hiring configuration</dt><dd>Advisory pre-ranking top {job.prerankTopN}{job.sourceName ? ` · Source: ${job.sourceName}` : ""}</dd></div>
             </dl>
+            <p className="job-review-edit">
+              <button type="button" className="secondary" onClick={() => setWizardStep(1)}>Edit basics</button>
+              <button type="button" className="secondary" onClick={() => setWizardStep(2)}>Edit description</button>
+              <button type="button" className="secondary" onClick={() => setWizardStep(3)}>Edit configuration</button>
+            </p>
             <p className="muted-note">AI suggestions stay editable and are never saved without your review. Saving does not publish the job or contact candidates.</p>
           </section>
           {saveError && <p className="hera-note hera-error job-save-feedback" role="alert">{saveError}</p>}
@@ -1175,7 +1233,58 @@ export default function JobForm() {
                 ? "Save Changes"
                 : "Save Draft"}
           </button>
+          </div>
+          <div className="job-wizard-nav">
+            <button type="button" className="secondary" onClick={goBack} disabled={wizardStep === 1}>Back</button>
+            {wizardStep < 4 && <button type="button" className="primary" onClick={goNext}>Next: {WIZARD_STEPS[wizardStep]}</button>}
+          </div>
         </form>
+      </div>
+      <aside className="job-summary-aside" aria-label="Job summary">
+        <div className="panel job-summary-card">
+          <h3><Eye size={17} aria-hidden="true" /> Job Summary</h3>
+          <div className="job-summary-banner" aria-hidden="true"><BriefcaseBusiness size={44} /></div>
+          <strong className="job-summary-title" dir="auto">{job.title || "Job Title"}</strong>
+          <p className="job-summary-meta">{[job.department, job.location].filter(Boolean).join(" · ") || "Department · Location"}</p>
+          <p className="job-summary-tags">
+            <span className="pill">{job.type || "Full-time"}</span>
+            {job.location && <span><MapPin size={13} aria-hidden="true" /> {job.location}</span>}
+            {job.workMode && <span>{job.workMode}</span>}
+          </p>
+          <h4>Key Requirements</h4>
+          {job.requiredSkillsText.trim() ? (
+            <ul className="job-summary-skills">
+              {job.requiredSkillsText.split(",").map((skill) => skill.trim()).filter(Boolean).slice(0, 6).map((skill) => (
+                <li key={skill}><Check size={14} aria-hidden="true" /> {skill}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted-note">Skills you add appear here.</p>
+          )}
+          <div className="job-wizard-bar" role="progressbar" aria-valuenow={completion} aria-valuemin="0" aria-valuemax="100" aria-label="Form completion">
+            <span style={{ width: `${completion}%` }} />
+          </div>
+          <p className="muted-note">{completion}% complete{job.title.trim() ? "" : " · Job title is required"}</p>
+          <p className="job-summary-note">
+            <ShieldCheck size={15} aria-hidden="true" />
+            <span><strong>{isEdit ? "You're editing this job" : "You're about to create a new job"}</strong><br />
+            Saved as a draft; visible to candidates only after profile approval and publishing.</span>
+          </p>
+          <h4>Next Steps</h4>
+          <ol className="job-next-steps">
+            <li><span>1</span><span><strong>Fill in job details</strong><small>(You are here)</small></span></li>
+            <li><span>2</span><span><strong>Add requirements</strong></span></li>
+            <li><span>3</span><span><strong>Review &amp; save draft</strong></span></li>
+          </ol>
+        </div>
+        <div className="job-help-card">
+          <Lightbulb size={20} aria-hidden="true" />
+          <div>
+            <strong>Need help?</strong>
+            <p>Clear requirements make AI screening evidence stronger and fairer for candidates.</p>
+          </div>
+        </div>
+      </aside>
       </div>
     </section>
   );
