@@ -12637,3 +12637,15 @@ tbody tr:hover { background: rgba(227,236,223,.45); }
 .matching-job-title { font-family: var(--li-serif); font-size: 23px; line-height: 1.15; margin: 10px 0 6px; color: var(--li-forest); }
 .matching-job-card .btn { background: linear-gradient(135deg, var(--li-emerald), var(--li-forest)); color: #fdf8ea; border: none; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .matching-job-card:hover, .matching-job-card:hover::after { transform: none; } }
+
+/* Phase 4 validation fixes: dark surfaces + mobile shell */
+:root[data-theme="dark"] .panel, :root[data-theme="dark"] .stat-card, :root[data-theme="dark"] .dashboard-stat-card {
+  background: linear-gradient(180deg, #16302a, #12261f);
+  border-color: rgba(217,185,92,.22); color: #f3ecd9;
+}
+:root[data-theme="dark"] body { background: radial-gradient(1000px 500px at 85% -10%, rgba(217,185,92,.10), transparent 60%), linear-gradient(180deg,#0d201b,#0a1a16); }
+@media (max-width: 860px) {
+  .main, .app-shell.sidebar-collapsed .main { margin-left: 0 !important; margin-right: 0 !important; width: 100% !important; }
+  .page-content { padding-inline: 16px; }
+  .analytics-hero h1, .dashboard-hero h1 { font-size: clamp(28px, 8vw, 38px); }
+}
